@@ -1,10 +1,10 @@
 # SIKI Project Status
 
 ## Current Phase & Subphase
-- **Current Phase:** Phase 1 — Database Implementation
-- **Current Subphase:** Phase 1.1 — Dedicated PostgreSQL Container & Initial Schema
-- **Approval Status:** Pending Owner Approval (Phase 1.1 Complete; Phase 0.1–0.5 APPROVED & COMPLETED)
-- **Next Phase:** Phase 2 — Backend API (Awaiting Phase 1.1 approval)
+- **Current Phase:** Phase 2 — Backend API
+- **Current Subphase:** Phase 2.1 — FastAPI Backend Foundation
+- **Approval Status:** Pending Owner Approval (Phase 2.1 Complete; Phase 0.1–1.1 APPROVED & COMPLETED)
+- **Next Phase:** Phase 3 — Core UI (Awaiting Phase 2.1 approval)
 
 ## Completed Work (Phase 0.1)
 - Inspected workspace (`C:\Fakhirah\SIKI-Personalized-Secretary`) and confirmed it was empty.

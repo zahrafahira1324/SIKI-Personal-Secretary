@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-12-18
+### Added
+- Created FastAPI backend foundation (`backend/app/main.py`, `db.py`, `config.py`, `requirements.txt`) with `/health`, `/api/v1/projects`, and `/api/v1/records`.
+- Created `docs/BACKEND_API.md` and updated `README.md`.
+- Updated `docs/PROJECT_STATUS.md` to Phase 2.1 (Pending Owner Approval).
+
 ## [1.1.0] - 2026-12-18
 ### Added
 - Created `docker-compose.yml` for isolated `siki-postgres` (`pgvector/pgvector:pg17`, port `5435`, volume `siki_pgdata`, network `siki_network`).
