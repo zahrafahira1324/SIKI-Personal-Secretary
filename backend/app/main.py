@@ -5,7 +5,7 @@ from datetime import date
 from typing import Optional
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -53,27 +53,58 @@ def health():
 
 
 @app.get("/api/v1/projects")
-def list_projects():
+def list_projects(x_user_id: Optional[UUID] = Header(default=None)):
     with SessionLocal() as db:
-        rows = db.execute(
-            text("SELECT id, slug, name, description, status, classification, created_at FROM projects ORDER BY created_at DESC")
-        ).mappings().all()
+        if x_user_id:
+            rows = db.execute(
+                text("SELECT id, slug, name, description, status, classification, created_at FROM projects WHERE owner_id = :uid OR owner_id IS NULL ORDER BY created_at DESC"),
+                {"uid": x_user_id},
+            ).mappings().all()
+        else:
+            rows = db.execute(
+                text("SELECT id, slug, name, description, status, classification, created_at FROM projects ORDER BY created_at DESC")
+            ).mappings().all()
         return {"items": [dict(r) for r in rows]}
 
 
 @app.post("/api/v1/projects", status_code=201)
-def create_project(payload: ProjectCreate):
+def create_project(payload: ProjectCreate, x_user_id: Optional[UUID] = Header(default=None)):
     with SessionLocal() as db:
+        existing = db.execute(text("SELECT id FROM projects WHERE slug = :slug"), {"slug": payload.slug}).first()
+        if existing:
+            raise HTTPException(status_code=409, detail=f"Slug '{payload.slug}' sudah digunakan")
+        params = payload.model_dump()
+        params["owner_id"] = x_user_id
         row = db.execute(
             text(
-                "INSERT INTO projects (slug, name, description, classification) "
-                "VALUES (:slug, :name, :description, :classification) "
+                "INSERT INTO projects (slug, name, description, classification, owner_id) "
+                "VALUES (:slug, :name, :description, :classification, :owner_id) "
                 "RETURNING id, slug, name, status, classification, created_at"
             ),
-            payload.model_dump(),
+            params,
         ).mappings().first()
         db.commit()
         return dict(row)
+
+
+@app.delete("/api/v1/records/{record_id}")
+def delete_record(record_id: UUID):
+    with SessionLocal() as db:
+        res = db.execute(text("DELETE FROM records WHERE id = :id RETURNING id"), {"id": record_id}).first()
+        if not res:
+            raise HTTPException(status_code=404, detail="Record tidak ditemukan")
+        db.commit()
+        return {"deleted": str(record_id)}
+
+
+@app.delete("/api/v1/projects/{project_id}")
+def delete_project(project_id: UUID):
+    with SessionLocal() as db:
+        res = db.execute(text("DELETE FROM projects WHERE id = :id RETURNING id"), {"id": project_id}).first()
+        if not res:
+            raise HTTPException(status_code=404, detail="Project tidak ditemukan")
+        db.commit()
+        return {"deleted": str(project_id)}
 
 
 class DailySummaryRequest(BaseModel):
@@ -617,6 +648,16 @@ def create_record(payload: RecordCreate):
         ).mappings().first()
         db.commit()
         return dict(row)
+
+
+@app.delete("/api/v1/records/{record_id}")
+def delete_record(record_id: UUID):
+    with SessionLocal() as db:
+        res = db.execute(text("DELETE FROM records WHERE id = :id RETURNING id"), {"id": record_id}).first()
+        if not res:
+            raise HTTPException(status_code=404, detail="Record tidak ditemukan")
+        db.commit()
+        return {"deleted": str(record_id)}
 
 
 class DailySummaryRequest(BaseModel):

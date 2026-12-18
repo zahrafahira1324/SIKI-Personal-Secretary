@@ -28,6 +28,7 @@ export default function HomePage() {
   const [searchQ, setSearchQ] = useState("");
   const [searchResults, setSearchResults] = useState<RecordItem[]>([]);
   const [chatMessages, setChatMessages] = useState<{ role: "user" | "bot"; text: string }[]>([]);
+  const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [mascotPrefs, setMascotPrefs] = useState<MascotPrefs>(DEFAULT_MASCOT_PREFS);
   const [showCustomizer, setShowCustomizer] = useState(false);
   const cursorGlowRef = useRef<HTMLDivElement>(null);
@@ -121,29 +122,64 @@ export default function HomePage() {
     });
   };
 
+  const notify = (type: "ok" | "err", text: string) => {
+    setToast({ type, text });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  const authHeaders = (extra: Record<string, string> = {}) => ({
+    ...extra,
+    ...(user?.id ? { "X-User-Id": user.id } : {}),
+  });
+
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!projSlug || !projName) return;
-    await fetch(`${API_BASE}/api/v1/projects`, {
+    if (!projName.trim()) return notify("err", "Nama project wajib diisi");
+    const finalSlug =
+      projSlug.trim() ||
+      projName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    const res = await fetch(`${API_BASE}/api/v1/projects`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug: projSlug, name: projName }),
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ slug: finalSlug, name: projName.trim() }),
     });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      return notify("err", d.detail || "Gagal membuat project");
+    }
     setProjSlug("");
     setProjName("");
+    notify("ok", "Project berhasil dibuat!");
+    loadAll();
+  };
+
+  const handleDeleteProject = async (id: string) => {
+    await fetch(`${API_BASE}/api/v1/projects/${id}`, { method: "DELETE", headers: authHeaders() });
+    notify("ok", "Project dihapus");
     loadAll();
   };
 
   const handleCreateRecord = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!recProjectId || !recTitle || !recContent) return;
-    await fetch(`${API_BASE}/api/v1/records`, {
+    if (!recProjectId || !recTitle || !recContent) return notify("err", "Lengkapi project, judul, dan catatan");
+    const res = await fetch(`${API_BASE}/api/v1/records`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ project_id: recProjectId, category: recCategory, title: recTitle, content_md: recContent }),
     });
+    if (!res.ok) return notify("err", "Gagal menyimpan record");
     setRecTitle("");
     setRecContent("");
+    notify("ok", "Record tersimpan!");
+    loadAll();
+  };
+
+  const handleDeleteRecord = async (id: string) => {
+    await fetch(`${API_BASE}/api/v1/records/${id}`, { method: "DELETE", headers: authHeaders() });
+    notify("ok", "Record dihapus");
     loadAll();
   };
 
@@ -314,6 +350,18 @@ export default function HomePage() {
           </div>
         )}
 
+        {toast && (
+          <div
+            className={`px-4 py-2.5 rounded-xl text-xs font-medium ${
+              toast.type === "ok"
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
+                : "bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800"
+            }`}
+          >
+            {toast.text}
+          </div>
+        )}
+
         {activeNav === "Dashboard" && (
           <div className="space-y-8 pt-6">
             <div className="text-center space-y-2">
@@ -408,6 +456,11 @@ export default function HomePage() {
 
             {chatMessages.length > 0 && (
               <div className="max-w-2xl mx-auto space-y-2">
+                <div className="flex justify-end">
+                  <button onClick={() => setChatMessages([])} className="text-[11px] text-slate-400 hover:text-pink-500">
+                    Clear chat
+                  </button>
+                </div>
                 {chatMessages.map((m, idx) => (
                   <div
                     key={idx}
@@ -473,13 +526,18 @@ export default function HomePage() {
             </form>
             <div className="space-y-2">
               {projects.map((p) => (
-                <div key={p.id} className="p-4 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800">
-                  <div className="font-semibold text-pink-600 dark:text-sky-400">
-                    {p.name} <span className="text-xs text-slate-400">({p.slug})</span>
+                <div key={p.id} className="p-4 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-pink-600 dark:text-sky-400">
+                      {p.name} <span className="text-xs text-slate-400">({p.slug})</span>
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      Status: {p.status} • Classification: {p.classification}
+                    </div>
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Status: {p.status} • Classification: {p.classification}
-                  </div>
+                  <button onClick={() => handleDeleteProject(p.id)} className="text-xs px-2.5 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
+                    Delete
+                  </button>
                 </div>
               ))}
             </div>
@@ -512,9 +570,14 @@ export default function HomePage() {
               {records
                 .filter((r) => activeNav !== "Issues" || r.category === "issue")
                 .map((r) => (
-                  <div key={r.id} className="px-4 py-3 rounded-xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800 text-sm">
-                    <span className="font-semibold text-pink-500 dark:text-sky-400">[{r.category}]</span> {r.title}
-                    <span className="ml-2 text-xs text-slate-400">({r.classification})</span>
+                  <div key={r.id} className="px-4 py-3 rounded-xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800 text-sm flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-semibold text-pink-500 dark:text-sky-400">[{r.category}]</span> {r.title}
+                      <span className="ml-2 text-xs text-slate-400">({r.classification})</span>
+                    </div>
+                    <button onClick={() => handleDeleteRecord(r.id)} className="text-xs px-2 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
+                      Delete
+                    </button>
                   </div>
                 ))}
             </div>
