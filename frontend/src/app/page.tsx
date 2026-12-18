@@ -17,6 +17,7 @@ export default function HomePage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [activeNav, setActiveNav] = useState("Dashboard");
   const [health, setHealth] = useState<string>("checking...");
@@ -204,7 +205,7 @@ export default function HomePage() {
       <aside
         className={`${
           sidebarOpen ? "w-60" : "w-16"
-        } relative z-10 transition-all duration-200 border-r border-slate-200/80 dark:border-slate-800/80 bg-white/75 dark:bg-[#12131c]/90 backdrop-blur-xl flex flex-col justify-between p-3`}
+        } hidden md:flex relative z-10 transition-all duration-200 border-r border-slate-200/80 dark:border-slate-800/80 bg-white/75 dark:bg-[#12131c]/90 backdrop-blur-xl flex-col justify-between p-3`}
       >
         <div>
           <div className="flex items-center justify-between mb-6 px-1">
@@ -253,23 +254,65 @@ export default function HomePage() {
         </div>
       </aside>
 
-      <main className="relative z-10 flex-1 p-6 md:p-10 max-w-5xl mx-auto w-full space-y-8">
-        <header className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl font-semibold bg-gradient-to-r from-pink-500 to-sky-500 bg-clip-text text-transparent">
+      <main className="relative z-10 flex-1 p-4 sm:p-6 md:p-10 max-w-5xl mx-auto w-full space-y-6 md:space-y-8">
+        <header className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-sm"
+              aria-label="Toggle mobile menu"
+            >
+              ☰
+            </button>
+            <h1 className="text-lg sm:text-xl font-semibold bg-gradient-to-r from-pink-500 to-sky-500 bg-clip-text text-transparent">
               {activeNav}
             </h1>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+            <span className="hidden sm:inline-block text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
               {health}
             </span>
           </div>
-          <button
-            onClick={loadAll}
-            className="text-xs px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            Refresh
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              className="md:hidden text-xs px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-800"
+            >
+              {darkMode ? "☀" : "🌙"}
+            </button>
+            <button
+              onClick={loadAll}
+              className="text-xs px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              Refresh
+            </button>
+          </div>
         </header>
+
+        {mobileMenuOpen && (
+          <div className="md:hidden p-3 rounded-2xl bg-white/95 dark:bg-[#151722] border border-slate-200 dark:border-slate-800 shadow-lg space-y-1">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item}
+                onClick={() => {
+                  setActiveNav(item);
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full text-left px-3 py-2 rounded-xl text-sm font-medium ${
+                  activeNav === item
+                    ? "bg-gradient-to-r from-pink-500 to-sky-500 text-white"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+            <button
+              onClick={handleLogout}
+              className="w-full text-left px-3 py-2 rounded-xl text-xs text-pink-600 dark:text-pink-400"
+            >
+              Logout ({user.username})
+            </button>
+          </div>
+        )}
 
         {activeNav === "Dashboard" && (
           <div className="space-y-8 pt-6">
