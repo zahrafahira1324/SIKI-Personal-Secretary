@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-12-18
+### Added
+- Completed Phase 0.4 Architecture & Technology Decisions (`docs/ARCHITECTURE.md`) with proposed stack, port allocation, security architecture, and ADRs (`ADR-001`–`ADR-005`).
+- Updated `docs/PROJECT_STATUS.md` to Phase 0.4 (Pending Owner Approval).
+
 ## [0.3.0] - 2026-12-18
 ### Added
 - Completed Phase 0.3 Product & Requirements Alignment (`docs/REQUIREMENTS.md`) aligned with `SIKI_PRD.md` and `SIKI_TASK_LIST.md`.

@@ -2,9 +2,9 @@
 
 ## Current Phase & Subphase
 - **Current Phase:** Phase 0 — Project Bootstrap & Development Governance
-- **Current Subphase:** Phase 0.3 — Product & Requirements Alignment
-- **Approval Status:** Pending Owner Approval (Phase 0.3 Complete; Phase 0.1 & 0.2 APPROVED & COMPLETED)
-- **Next Subphase:** Phase 0.4 — Architecture & Technology Decisions (Awaiting Phase 0.3 approval)
+- **Current Subphase:** Phase 0.4 — Architecture & Technology Decisions
+- **Approval Status:** Pending Owner Approval (Phase 0.4 Complete; Phase 0.1–0.3 APPROVED & COMPLETED)
+- **Next Subphase:** Phase 0.5 — Database Design (Awaiting Phase 0.4 approval)
 
 ## Completed Work (Phase 0.1)
 - Inspected workspace (`C:\Fakhirah\SIKI-Personalized-Secretary`) and confirmed it was empty.
