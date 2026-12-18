@@ -127,7 +127,7 @@ export default function AuthGate({ onSuccess }: { onSuccess: (user: AuthUser) =>
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              placeholder="fakhirah"
+              placeholder="username"
               className="w-full px-3.5 py-2.5 rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#1a1014] text-sm focus:outline-none focus:ring-2 focus:ring-roseBrand-500"
             />
           </div>
