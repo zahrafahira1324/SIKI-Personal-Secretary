@@ -73,7 +73,18 @@ def siki_create_record(
     classification: str = "internal",
     source_ref: Optional[str] = None,
 ) -> dict:
-    """Create a structured knowledge/activity record in SIKI (trusted create per DEC-002)."""
+    """Create a structured record in SIKI (trusted create per DEC-002).
+    Allowed category: requirement, correction, analysis, proposal, decision, implementation, test, issue, pending, summary.
+    Allowed classification: public, internal, confidential, secret, personal.
+    """
+    allowed_categories = {
+        "requirement", "correction", "analysis", "proposal", "decision",
+        "implementation", "test", "issue", "pending", "summary",
+    }
+    if category not in allowed_categories:
+        return {
+            "error": f"Invalid category '{category}'. Allowed: {', '.join(sorted(allowed_categories))}"
+        }
     payload = {
         "project_id": project_id,
         "category": category,
@@ -86,7 +97,8 @@ def siki_create_record(
     }
     with httpx.Client(timeout=10.0) as client:
         resp = client.post(f"{SIKI_API_BASE}/api/v1/records", json=payload)
-        resp.raise_for_status()
+        if resp.status_code >= 400:
+            return {"error": f"HTTP {resp.status_code}: {resp.text}"}
         return resp.json()
 
 
