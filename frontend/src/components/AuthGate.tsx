@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import SikiMascot from "@/components/SikiMascot";
 
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "";
 
 export type AuthUser = { id: string; username: string; email: string };
 

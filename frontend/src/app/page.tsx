@@ -5,7 +5,7 @@ import gsap from "gsap";
 import AuthGate, { AuthUser } from "@/components/AuthGate";
 import SikiMascot, { DEFAULT_MASCOT_PREFS, MascotPrefs } from "@/components/SikiMascot";
 
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "";
 const NAV_ITEMS = ["Dashboard", "Workspace", "Projects", "Knowledge", "Issues", "LinkedIn"];
 
 type Project = { id: string; slug: string; name: string; description?: string; status: string; classification: string };
