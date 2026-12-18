@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-12-18
+### Added
+- Created `docker-compose.yml` for isolated `siki-postgres` (`pgvector/pgvector:pg17`, port `5435`, volume `siki_pgdata`, network `siki_network`).
+- Created `.env.example` (and local gitignored `.env`).
+- Created `db/init/001_schema.sql` with 7 core tables, `vector` & `pgcrypto` extensions, and indexes.
+- Started `siki-postgres` (healthy) and verified all 7 tables and extensions.
+
 ## [0.5.0] - 2026-12-18
 ### Added
 - Completed Phase 0.5 Database Design (`docs/DATABASE_DESIGN.md`) covering topology, ERD (7 core tables), constraints/indexes, and data lifecycle/privacy.

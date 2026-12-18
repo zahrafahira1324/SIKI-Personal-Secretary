@@ -1,10 +1,10 @@
 # SIKI Project Status
 
 ## Current Phase & Subphase
-- **Current Phase:** Phase 0 — Project Bootstrap & Development Governance
-- **Current Subphase:** Phase 0.5 — Database Design
-- **Approval Status:** Pending Owner Approval (Phase 0.5 Complete; Phase 0.1–0.4 APPROVED & COMPLETED)
-- **Next Phase:** Phase 1 — Database Implementation (Awaiting Phase 0.5 approval)
+- **Current Phase:** Phase 1 — Database Implementation
+- **Current Subphase:** Phase 1.1 — Dedicated PostgreSQL Container & Initial Schema
+- **Approval Status:** Pending Owner Approval (Phase 1.1 Complete; Phase 0.1–0.5 APPROVED & COMPLETED)
+- **Next Phase:** Phase 2 — Backend API (Awaiting Phase 1.1 approval)
 
 ## Completed Work (Phase 0.1)
 - Inspected workspace (`C:\Fakhirah\SIKI-Personalized-Secretary`) and confirmed it was empty.

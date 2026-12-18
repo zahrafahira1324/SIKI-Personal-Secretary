@@ -1,0 +1,29 @@
+services:
+  siki-postgres:
+    image: pgvector/pgvector:pg17
+    container_name: siki-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${SIKI_DB_NAME:-siki_db}
+      POSTGRES_USER: ${SIKI_DB_USER:-siki_user}
+      POSTGRES_PASSWORD: ${SIKI_DB_PASSWORD:?SIKI_DB_PASSWORD must be set in .env}
+    ports:
+      - "${SIKI_DB_PORT:-5435}:5432"
+    volumes:
+      - siki_pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - siki_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SIKI_DB_USER:-siki_user} -d ${SIKI_DB_NAME:-siki_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  siki_pgdata:
+    name: siki_pgdata
+
+networks:
+  siki_network:
+    name: siki_network
