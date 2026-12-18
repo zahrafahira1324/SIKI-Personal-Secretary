@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.1.1] - 2026-12-18
+### Added
+- Connected Core UI (`frontend/src/app/page.tsx`) to live FastAPI Backend API (`Dashboard`, `Projects`, `Workspace`, `Issues`, `Knowledge`, `LinkedIn`, `Search`).
+- Added `CORSMiddleware` in `backend/app/main.py` for `http://localhost:3001`.
+
 ## [9.1.0] - 2026-12-18
 ### Added
 - Added `backend/Dockerfile`, `frontend/Dockerfile`, and `docs/DEPLOYMENT.md` (local dev, containerization, and `pg_dump` backup guide).
