@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [8.1.0] - 2026-12-18
+### Added
+- Added pytest API integration test suite (`backend/tests/test_api.py`) covering health, projects, records, daily-summary, linkedin drafts, and search.
+- Updated `docs/PROJECT_STATUS.md` to Phase 8.1 (Pending Owner Approval).
+
 ## [7.1.0] - 2026-12-18
 ### Added
 - Added local-first search & retrieval module (`backend/app/rag.py`) and `GET /api/v1/search` endpoint.

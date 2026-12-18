@@ -1,10 +1,10 @@
 # SIKI Project Status
 
 ## Current Phase & Subphase
-- **Current Phase:** Phase 7 — RAG & Semantic Search
-- **Current Subphase:** Phase 7.1 — Local-First Search & Retrieval Foundation
-- **Approval Status:** Pending Owner Approval (Phase 7.1 Complete; Phase 0.1–6.1 APPROVED & COMPLETED)
-- **Next Phase:** Phase 8 — Testing (Awaiting Phase 7.1 approval)
+- **Current Phase:** Phase 8 — Testing
+- **Current Subphase:** Phase 8.1 — Backend API Integration Test Suite
+- **Approval Status:** Pending Owner Approval (Phase 8.1 Complete; Phase 0.1–7.1 APPROVED & COMPLETED)
+- **Next Phase:** Phase 9 — Deployment (Awaiting Phase 8.1 approval)
 
 ## Completed Work (Phase 0.1)
 - Inspected workspace (`C:\Fakhirah\SIKI-Personalized-Secretary`) and confirmed it was empty.
