@@ -8,6 +8,7 @@ from sqlalchemy import text
 
 from app.db import SessionLocal, check_db_connection
 from app.knowledge import generate_daily_summary
+from app.linkedin import generate_linkedin_draft
 
 app = FastAPI(title="SIKI Backend API", version="0.1.0")
 
@@ -87,6 +88,30 @@ def list_daily_summaries(project_id: Optional[UUID] = None):
         return {"items": [dict(r) for r in rows]}
 
 
+class LinkedInDraftRequest(BaseModel):
+    project_id: UUID
+    title: str
+
+
+@app.post("/api/v1/linkedin/drafts", status_code=201)
+def create_linkedin_draft(payload: LinkedInDraftRequest):
+    with SessionLocal() as db:
+        return generate_linkedin_draft(db, payload.project_id, payload.title)
+
+
+@app.get("/api/v1/linkedin/drafts")
+def list_linkedin_drafts(project_id: Optional[UUID] = None):
+    query = "SELECT id, project_id, title, draft_md, status, created_at FROM linkedin_drafts WHERE 1=1"
+    params = {}
+    if project_id:
+        query += " AND project_id = :project_id"
+        params["project_id"] = project_id
+    query += " ORDER BY created_at DESC LIMIT 30"
+    with SessionLocal() as db:
+        rows = db.execute(text(query), params).mappings().all()
+        return {"items": [dict(r) for r in rows]}
+
+
 @app.get("/api/v1/records")
 def list_records(project_id: Optional[UUID] = None, category: Optional[str] = None):
     query = "SELECT id, project_id, category, title, status, classification, actor_type, occurred_at, recorded_at FROM records WHERE 1=1"
@@ -98,6 +123,30 @@ def list_records(project_id: Optional[UUID] = None, category: Optional[str] = No
         query += " AND category = :category"
         params["category"] = category
     query += " ORDER BY occurred_at DESC LIMIT 100"
+    with SessionLocal() as db:
+        rows = db.execute(text(query), params).mappings().all()
+        return {"items": [dict(r) for r in rows]}
+
+
+class LinkedInDraftRequest(BaseModel):
+    project_id: UUID
+    title: str
+
+
+@app.post("/api/v1/linkedin/drafts", status_code=201)
+def create_linkedin_draft(payload: LinkedInDraftRequest):
+    with SessionLocal() as db:
+        return generate_linkedin_draft(db, payload.project_id, payload.title)
+
+
+@app.get("/api/v1/linkedin/drafts")
+def list_linkedin_drafts(project_id: Optional[UUID] = None):
+    query = "SELECT id, project_id, title, draft_md, status, created_at FROM linkedin_drafts WHERE 1=1"
+    params = {}
+    if project_id:
+        query += " AND project_id = :project_id"
+        params["project_id"] = project_id
+    query += " ORDER BY created_at DESC LIMIT 30"
     with SessionLocal() as db:
         rows = db.execute(text(query), params).mappings().all()
         return {"items": [dict(r) for r in rows]}
@@ -137,6 +186,30 @@ def list_daily_summaries(project_id: Optional[UUID] = None):
         query += " AND project_id = :project_id"
         params["project_id"] = project_id
     query += " ORDER BY summary_date DESC LIMIT 30"
+    with SessionLocal() as db:
+        rows = db.execute(text(query), params).mappings().all()
+        return {"items": [dict(r) for r in rows]}
+
+
+class LinkedInDraftRequest(BaseModel):
+    project_id: UUID
+    title: str
+
+
+@app.post("/api/v1/linkedin/drafts", status_code=201)
+def create_linkedin_draft(payload: LinkedInDraftRequest):
+    with SessionLocal() as db:
+        return generate_linkedin_draft(db, payload.project_id, payload.title)
+
+
+@app.get("/api/v1/linkedin/drafts")
+def list_linkedin_drafts(project_id: Optional[UUID] = None):
+    query = "SELECT id, project_id, title, draft_md, status, created_at FROM linkedin_drafts WHERE 1=1"
+    params = {}
+    if project_id:
+        query += " AND project_id = :project_id"
+        params["project_id"] = project_id
+    query += " ORDER BY created_at DESC LIMIT 30"
     with SessionLocal() as db:
         rows = db.execute(text(query), params).mappings().all()
         return {"items": [dict(r) for r in rows]}

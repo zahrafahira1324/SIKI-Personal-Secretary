@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [6.1.0] - 2026-12-18
+### Added
+- Added draft-only LinkedIn generator (`backend/app/linkedin.py`) filtering only `public`/`internal` records (`DEC-004`) and `/api/v1/linkedin/drafts` endpoints.
+- Updated `docs/PROJECT_STATUS.md` to Phase 6.1 (Pending Owner Approval).
+
 ## [5.1.0] - 2026-12-18
 ### Added
 - Added Knowledge Processing module (`backend/app/knowledge.py`) and `/api/v1/knowledge/daily-summary` endpoints.
