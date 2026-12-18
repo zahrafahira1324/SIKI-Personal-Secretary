@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-12-18
+### Added
+- Completed Phase 0.3 Product & Requirements Alignment (`docs/REQUIREMENTS.md`) aligned with `SIKI_PRD.md` and `SIKI_TASK_LIST.md`.
+- Linked `SIKI_PRD.md`, `SIKI_TASK_LIST.md`, and `docs/REQUIREMENTS.md` in `docs/MASTER_SPECIFICATION.md`.
+- Updated `docs/PROJECT_STATUS.md` to Phase 0.3 (Pending Owner Approval).
+
 ## [0.2.0] - 2026-12-02 / 2026-12-03
 ### Added
 - Completed Phase 0.2 read-only Environment Audit and created `docs/ENVIRONMENT_AUDIT.md`.
