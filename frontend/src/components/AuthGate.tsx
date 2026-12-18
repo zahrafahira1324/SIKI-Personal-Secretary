@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import SikiMascot from "@/components/SikiMascot";
 
 const API_BASE = "http://127.0.0.1:8000";
 
@@ -100,8 +101,8 @@ export default function AuthGate({ onSuccess }: { onSuccess: (user: AuthUser) =>
 
       <div className="relative z-10 w-full max-w-md rounded-2xl bg-white/80 dark:bg-[#1e1b2e]/85 backdrop-blur-xl border border-pink-200/80 dark:border-sky-900/60 shadow-2xl p-8">
         <div className="gsap-stagger text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white font-bold text-xl shadow-lg shadow-pink-500/25 mb-3">
-            S
+          <div className="mb-1">
+            <SikiMascot size={110} />
           </div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent dark:from-pink-400 dark:to-sky-400">SIKI Secretary</h1>
           <p className="text-xs text-slate-500 dark:text-sky-200/70 mt-1">

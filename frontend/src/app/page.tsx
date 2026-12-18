@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import AuthGate, { AuthUser } from "@/components/AuthGate";
+import SikiMascot from "@/components/SikiMascot";
 
 const API_BASE = "http://127.0.0.1:8000";
 const NAV_ITEMS = ["Dashboard", "Workspace", "Projects", "Knowledge", "Issues", "LinkedIn"];
@@ -239,6 +240,7 @@ export default function HomePage() {
         {activeNav === "Dashboard" && (
           <div className="space-y-8 pt-6">
             <div className="text-center space-y-2">
+              <SikiMascot size={110} />
               <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
                 What are we working on,{" "}
                 <span className="bg-gradient-to-r from-pink-500 to-sky-500 bg-clip-text text-transparent">
