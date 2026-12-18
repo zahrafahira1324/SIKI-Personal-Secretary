@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.1.0] - 2026-12-18
+### Added
+- Created SIKI MCP Server foundation (`mcp_server/server.py`, `mcp_server/requirements.txt`) with `siki_health`, `siki_list_projects`, and `siki_create_record` tools.
+- Created `docs/MCP_SERVER.md` and updated `docs/PROJECT_STATUS.md` to Phase 4.1 (Pending Owner Approval).
+
 ## [3.1.0] - 2026-12-18
 ### Added
 - Created Next.js Core UI foundation (`frontend/`) with rose-pink theme, light/dark toggle, collapsible sidebar, and Dashboard layout on port `3001`.
