@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.1.2] - 2026-12-18
+### Added
+- Expanded `mcp_server/server.py` with full SIKI Web capabilities (10 tools total: `siki_create_project`, `siki_list_records`, `siki_generate_daily_summary`, `siki_list_daily_summaries`, `siki_generate_linkedin_draft`, `siki_list_linkedin_drafts`, `siki_search`, plus existing `siki_health`, `siki_list_projects`, `siki_create_record`).
+- Updated `docs/MCP_SERVER.md`.
+
 ## [9.1.1] - 2026-12-18
 ### Added
 - Connected Core UI (`frontend/src/app/page.tsx`) to live FastAPI Backend API (`Dashboard`, `Projects`, `Workspace`, `Issues`, `Knowledge`, `LinkedIn`, `Search`).
