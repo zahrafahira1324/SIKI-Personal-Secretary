@@ -21,25 +21,25 @@ export default function AuthGate({ onSuccess }: { onSuccess: (user: AuthUser) =>
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      gsap.from(".gsap-stagger", {
-        y: 28,
-        opacity: 0,
-        duration: 0.75,
-        stagger: 0.1,
-        ease: "power3.out",
-      });
+      gsap.fromTo(
+        ".gsap-stagger",
+        { y: 36, opacity: 0, scale: 0.96 },
+        { y: 0, opacity: 1, scale: 1, duration: 0.8, stagger: 0.12, ease: "power3.out" }
+      );
       gsap.to(orb1Ref.current, {
-        x: 40,
-        y: -30,
-        duration: 5,
+        x: 50,
+        y: -40,
+        scale: 1.1,
+        duration: 4.5,
         repeat: -1,
         yoyo: true,
         ease: "sine.inOut",
       });
       gsap.to(orb2Ref.current, {
-        x: -35,
-        y: 35,
-        duration: 6,
+        x: -45,
+        y: 45,
+        scale: 1.1,
+        duration: 5.5,
         repeat: -1,
         yoyo: true,
         ease: "sine.inOut",
