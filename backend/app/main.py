@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Optional
 from uuid import UUID
 
@@ -6,6 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.db import SessionLocal, check_db_connection
+from app.knowledge import generate_daily_summary
 
 app = FastAPI(title="SIKI Backend API", version="0.1.0")
 
@@ -61,6 +63,30 @@ def create_project(payload: ProjectCreate):
         return dict(row)
 
 
+class DailySummaryRequest(BaseModel):
+    project_id: UUID
+    summary_date: date
+
+
+@app.post("/api/v1/knowledge/daily-summary")
+def create_daily_summary(payload: DailySummaryRequest):
+    with SessionLocal() as db:
+        return generate_daily_summary(db, payload.project_id, payload.summary_date)
+
+
+@app.get("/api/v1/knowledge/daily-summary")
+def list_daily_summaries(project_id: Optional[UUID] = None):
+    query = "SELECT id, project_id, summary_date, content_md, created_at FROM daily_summaries WHERE 1=1"
+    params = {}
+    if project_id:
+        query += " AND project_id = :project_id"
+        params["project_id"] = project_id
+    query += " ORDER BY summary_date DESC LIMIT 30"
+    with SessionLocal() as db:
+        rows = db.execute(text(query), params).mappings().all()
+        return {"items": [dict(r) for r in rows]}
+
+
 @app.get("/api/v1/records")
 def list_records(project_id: Optional[UUID] = None, category: Optional[str] = None):
     query = "SELECT id, project_id, category, title, status, classification, actor_type, occurred_at, recorded_at FROM records WHERE 1=1"
@@ -90,3 +116,27 @@ def create_record(payload: RecordCreate):
         ).mappings().first()
         db.commit()
         return dict(row)
+
+
+class DailySummaryRequest(BaseModel):
+    project_id: UUID
+    summary_date: date
+
+
+@app.post("/api/v1/knowledge/daily-summary")
+def create_daily_summary(payload: DailySummaryRequest):
+    with SessionLocal() as db:
+        return generate_daily_summary(db, payload.project_id, payload.summary_date)
+
+
+@app.get("/api/v1/knowledge/daily-summary")
+def list_daily_summaries(project_id: Optional[UUID] = None):
+    query = "SELECT id, project_id, summary_date, content_md, created_at FROM daily_summaries WHERE 1=1"
+    params = {}
+    if project_id:
+        query += " AND project_id = :project_id"
+        params["project_id"] = project_id
+    query += " ORDER BY summary_date DESC LIMIT 30"
+    with SessionLocal() as db:
+        rows = db.execute(text(query), params).mappings().all()
+        return {"items": [dict(r) for r in rows]}

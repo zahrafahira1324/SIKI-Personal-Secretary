@@ -1,10 +1,10 @@
 # SIKI Project Status
 
 ## Current Phase & Subphase
-- **Current Phase:** Phase 4 — MCP Server
-- **Current Subphase:** Phase 4.1 — SIKI MCP Server Foundation
-- **Approval Status:** Pending Owner Approval (Phase 4.1 Complete; Phase 0.1–3.1 APPROVED & COMPLETED)
-- **Next Phase:** Phase 5 — Knowledge Processing (Awaiting Phase 4.1 approval)
+- **Current Phase:** Phase 5 — Knowledge Processing
+- **Current Subphase:** Phase 5.1 — Daily Summary & Knowledge Aggregation
+- **Approval Status:** Pending Owner Approval (Phase 5.1 Complete; Phase 0.1–4.1 APPROVED & COMPLETED)
+- **Next Phase:** Phase 6 — LinkedIn Draft Generator (Awaiting Phase 5.1 approval)
 
 ## Completed Work (Phase 0.1)
 - Inspected workspace (`C:\Fakhirah\SIKI-Personalized-Secretary`) and confirmed it was empty.

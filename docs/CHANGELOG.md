@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [5.1.0] - 2026-12-18
+### Added
+- Added Knowledge Processing module (`backend/app/knowledge.py`) and `/api/v1/knowledge/daily-summary` endpoints.
+- Updated `docs/PROJECT_STATUS.md` to Phase 5.1 (Pending Owner Approval).
+
 ## [4.1.0] - 2026-12-18
 ### Added
 - Created SIKI MCP Server foundation (`mcp_server/server.py`, `mcp_server/requirements.txt`) with `siki_health`, `siki_list_projects`, and `siki_create_record` tools.
