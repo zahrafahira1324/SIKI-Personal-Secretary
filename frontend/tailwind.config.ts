@@ -7,11 +7,11 @@ const config: Config = {
     extend: {
       colors: {
         roseBrand: {
-          50: "#fff1f2",
-          100: "#ffe4e6",
-          500: "#f43f5e",
-          600: "#e11d48",
-          700: "#be123c"
+          50: "#fdf2f8",
+          100: "#fce7f3",
+          500: "#f472b6",
+          600: "#ec4899",
+          700: "#db2777"
         }
       }
     }
