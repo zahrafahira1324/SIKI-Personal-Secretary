@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.1.0] - 2026-12-18
+### Added
+- Added `backend/Dockerfile`, `frontend/Dockerfile`, and `docs/DEPLOYMENT.md` (local dev, containerization, and `pg_dump` backup guide).
+- Updated `docs/PROJECT_STATUS.md` to Phase 9.1 (Pending Final Owner Approval).
+
 ## [8.1.0] - 2026-12-18
 ### Added
 - Added pytest API integration test suite (`backend/tests/test_api.py`) covering health, projects, records, daily-summary, linkedin drafts, and search.
