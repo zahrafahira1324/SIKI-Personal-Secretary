@@ -18,6 +18,7 @@ export default function AuthGate({ onSuccess }: { onSuccess: (user: AuthUser) =>
   const cardRef = useRef<HTMLDivElement>(null);
   const orb1Ref = useRef<HTMLDivElement>(null);
   const orb2Ref = useRef<HTMLDivElement>(null);
+  const cursorGlowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -44,6 +45,16 @@ export default function AuthGate({ onSuccess }: { onSuccess: (user: AuthUser) =>
         yoyo: true,
         ease: "sine.inOut",
       });
+      if (cursorGlowRef.current) {
+        const xTo = gsap.quickTo(cursorGlowRef.current, "x", { duration: 0.5, ease: "power3.out" });
+        const yTo = gsap.quickTo(cursorGlowRef.current, "y", { duration: 0.5, ease: "power3.out" });
+        const onMove = (e: MouseEvent) => {
+          xTo(e.clientX - 160);
+          yTo(e.clientY - 160);
+        };
+        window.addEventListener("mousemove", onMove);
+        return () => window.removeEventListener("mousemove", onMove);
+      }
     }, cardRef);
     return () => ctx.revert();
   }, []);
@@ -83,6 +94,7 @@ export default function AuthGate({ onSuccess }: { onSuccess: (user: AuthUser) =>
 
   return (
     <div ref={cardRef} className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-br from-pink-100 via-sky-50 to-blue-100 dark:from-[#160b14] dark:via-[#121624] dark:to-[#0f172a] p-4">
+      <div ref={cursorGlowRef} className="pointer-events-none fixed top-0 left-0 w-80 h-80 rounded-full bg-gradient-to-r from-pink-400/30 to-sky-400/30 blur-3xl z-0" />
       <div ref={orb1Ref} className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-pink-400/35 dark:bg-pink-500/25 blur-3xl" />
       <div ref={orb2Ref} className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-sky-400/35 dark:bg-sky-500/25 blur-3xl" />
 

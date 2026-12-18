@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
 import AuthGate, { AuthUser } from "@/components/AuthGate";
 
 const API_BASE = "http://127.0.0.1:8000";
@@ -24,6 +25,19 @@ export default function HomePage() {
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
   const [searchQ, setSearchQ] = useState("");
   const [searchResults, setSearchResults] = useState<RecordItem[]>([]);
+  const cursorGlowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!user || !cursorGlowRef.current) return;
+    const xTo = gsap.quickTo(cursorGlowRef.current, "x", { duration: 0.45, ease: "power3.out" });
+    const yTo = gsap.quickTo(cursorGlowRef.current, "y", { duration: 0.45, ease: "power3.out" });
+    const onMove = (e: MouseEvent) => {
+      xTo(e.clientX - 140);
+      yTo(e.clientY - 140);
+    };
+    window.addEventListener("mousemove", onMove);
+    return () => window.removeEventListener("mousemove", onMove);
+  }, [user]);
 
   // Form states
   const [projSlug, setProjSlug] = useState("");
@@ -143,7 +157,8 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen flex">
+    <div className="relative min-h-screen flex overflow-hidden">
+      <div ref={cursorGlowRef} className="pointer-events-none fixed top-0 left-0 w-72 h-72 rounded-full bg-gradient-to-r from-pink-400/20 to-sky-400/20 blur-3xl z-0" />
       <aside className={`${sidebarOpen ? "w-60" : "w-16"} transition-all duration-200 border-r border-rose-200 dark:border-rose-900/50 bg-white/80 dark:bg-[#24161c] flex flex-col justify-between p-3`}>
         <div>
           <div className="flex items-center justify-between mb-6">
