@@ -158,7 +158,7 @@ export default function HomePage() {
                 key={item}
                 onClick={() => setActiveNav(item)}
                 className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition ${
-                  activeNav === item ? "bg-roseBrand-600 text-white" : "hover:bg-rose-100 dark:hover:bg-rose-900/30"
+                  activeNav === item ? "bg-gradient-to-r from-pink-500 to-sky-500 text-white shadow-sm" : "hover:bg-pink-100/70 dark:hover:bg-sky-900/30"
                 }`}
               >
                 {sidebarOpen ? item : item[0]}

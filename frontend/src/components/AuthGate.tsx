@@ -82,27 +82,27 @@ export default function AuthGate({ onSuccess }: { onSuccess: (user: AuthUser) =>
   };
 
   return (
-    <div ref={cardRef} className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-br from-rose-50 via-white to-rose-100 dark:from-[#160b10] dark:via-[#1f1016] dark:to-[#2b141e] p-4">
-      <div ref={orb1Ref} className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-rose-300/30 dark:bg-rose-600/20 blur-3xl" />
-      <div ref={orb2Ref} className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-pink-300/30 dark:bg-pink-600/20 blur-3xl" />
+    <div ref={cardRef} className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-br from-pink-100 via-sky-50 to-blue-100 dark:from-[#160b14] dark:via-[#121624] dark:to-[#0f172a] p-4">
+      <div ref={orb1Ref} className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-pink-400/35 dark:bg-pink-500/25 blur-3xl" />
+      <div ref={orb2Ref} className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-sky-400/35 dark:bg-sky-500/25 blur-3xl" />
 
-      <div className="relative z-10 w-full max-w-md rounded-2xl bg-white/80 dark:bg-[#24161c]/85 backdrop-blur-xl border border-rose-200/80 dark:border-rose-900/60 shadow-2xl p-8">
+      <div className="relative z-10 w-full max-w-md rounded-2xl bg-white/80 dark:bg-[#1e1b2e]/85 backdrop-blur-xl border border-pink-200/80 dark:border-sky-900/60 shadow-2xl p-8">
         <div className="gsap-stagger text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-roseBrand-600 text-white font-bold text-xl shadow-lg shadow-rose-500/30 mb-3">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white font-bold text-xl shadow-lg shadow-pink-500/25 mb-3">
             S
           </div>
-          <h1 className="text-2xl font-bold text-roseBrand-700 dark:text-rose-300">SIKI Secretary</h1>
-          <p className="text-xs text-slate-500 dark:text-rose-200/70 mt-1">
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent dark:from-pink-400 dark:to-sky-400">SIKI Secretary</h1>
+          <p className="text-xs text-slate-500 dark:text-sky-200/70 mt-1">
             Personal, Local-First Project Memory
           </p>
         </div>
 
-        <div className="gsap-stagger flex rounded-xl bg-rose-100/70 dark:bg-rose-950/50 p-1 mb-6">
+        <div className="gsap-stagger flex rounded-xl bg-gradient-to-r from-pink-100/80 to-sky-100/80 dark:bg-slate-900/60 p-1 mb-6">
           <button
             type="button"
             onClick={() => switchMode("login")}
             className={`flex-1 py-2 text-xs font-semibold rounded-lg transition ${
-              mode === "login" ? "bg-roseBrand-600 text-white shadow" : "text-roseBrand-700 dark:text-rose-200"
+              mode === "login" ? "bg-gradient-to-r from-pink-500 to-sky-500 text-white shadow" : "text-slate-700 dark:text-sky-200"
             }`}
           >
             Login
@@ -111,7 +111,7 @@ export default function AuthGate({ onSuccess }: { onSuccess: (user: AuthUser) =>
             type="button"
             onClick={() => switchMode("register")}
             className={`flex-1 py-2 text-xs font-semibold rounded-lg transition ${
-              mode === "register" ? "bg-roseBrand-600 text-white shadow" : "text-roseBrand-700 dark:text-rose-200"
+              mode === "register" ? "bg-gradient-to-r from-pink-500 to-sky-500 text-white shadow" : "text-slate-700 dark:text-sky-200"
             }`}
           >
             Register
@@ -163,7 +163,7 @@ export default function AuthGate({ onSuccess }: { onSuccess: (user: AuthUser) =>
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-xl bg-roseBrand-600 hover:bg-roseBrand-700 text-white text-sm font-semibold shadow-lg shadow-rose-500/25 transition disabled:opacity-60"
+            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-semibold shadow-lg shadow-pink-500/20 transition disabled:opacity-60"
           >
             {loading ? "Please wait..." : mode === "login" ? "Sign In to SIKI" : "Create Account"}
           </button>
