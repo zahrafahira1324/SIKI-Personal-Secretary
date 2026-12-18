@@ -26,6 +26,7 @@ export default function HomePage() {
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
   const [searchQ, setSearchQ] = useState("");
   const [searchResults, setSearchResults] = useState<RecordItem[]>([]);
+  const [chatMessages, setChatMessages] = useState<{ role: "user" | "bot"; text: string }[]>([]);
   const [mascotPrefs, setMascotPrefs] = useState<MascotPrefs>(DEFAULT_MASCOT_PREFS);
   const [showCustomizer, setShowCustomizer] = useState(false);
   const cursorGlowRef = useRef<HTMLDivElement>(null);
@@ -170,9 +171,24 @@ export default function HomePage() {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchQ.trim()) return;
-    const res = await fetch(`${API_BASE}/api/v1/search?q=${encodeURIComponent(searchQ)}`).then((r) => r.json());
-    setSearchResults(res.items || []);
+    const q = searchQ.trim();
+    if (!q) return;
+    setChatMessages((prev) => [...prev, { role: "user", text: q }]);
+    setSearchQ("");
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: q,
+          mascot_name: mascotPrefs.name,
+          personality: mascotPrefs.personality,
+        }),
+      }).then((r) => r.json());
+      setChatMessages((prev) => [...prev, { role: "bot", text: res.reply || "..." }]);
+    } catch {
+      setChatMessages((prev) => [...prev, { role: "bot", text: "Backend sedang offline." }]);
+    }
   };
 
   const inputClass =
@@ -336,16 +352,33 @@ export default function HomePage() {
               <input
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
-                placeholder="Ask or search your SIKI memory..."
+                placeholder={`Ask ${mascotPrefs.name} about your projects & records...`}
                 className="flex-1 px-3 py-2 bg-transparent text-sm focus:outline-none"
               />
               <button
                 type="submit"
                 className="px-5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium transition"
               >
-                Search
+                Ask {mascotPrefs.name}
               </button>
             </form>
+
+            {chatMessages.length > 0 && (
+              <div className="max-w-2xl mx-auto space-y-2">
+                {chatMessages.map((m, idx) => (
+                  <div
+                    key={idx}
+                    className={`px-4 py-3 rounded-2xl text-sm whitespace-pre-wrap ${
+                      m.role === "user"
+                        ? "ml-12 bg-gradient-to-r from-pink-500 to-sky-500 text-white"
+                        : "mr-12 bg-white/85 dark:bg-[#151722] border border-slate-200 dark:border-slate-800"
+                    }`}
+                  >
+                    {m.text}
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="flex flex-wrap justify-center gap-2">
               {[

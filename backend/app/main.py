@@ -106,6 +106,47 @@ def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = 
         return {"items": search_records(db, q, project_id, include_sensitive)}
 
 
+class ChatRequest(BaseModel):
+    message: str
+    mascot_name: str = "Siki"
+    personality: str = "Cheerful"
+
+
+@app.post("/api/v1/chat")
+def chat_with_siki(payload: ChatRequest):
+    q = payload.message.strip()
+    name = payload.mascot_name or "Siki"
+    p = payload.personality
+
+    intros = {
+        "Cheerful": f"Hai! {name} siap bantu! ✨ ",
+        "Calm": f"Halo. {name} sudah cek catatanmu. ",
+        "Genius": f"Analisis {name} berdasarkan memori SIKI: ",
+        "Sassy": f"Oke, dengerin {name} ya~ 💅 ",
+    }
+    prefix = intros.get(p, intros["Cheerful"])
+
+    with SessionLocal() as db:
+        proj_count = db.execute(text("SELECT COUNT(*) FROM projects")).scalar() or 0
+        rec_count = db.execute(text("SELECT COUNT(*) FROM records")).scalar() or 0
+        matches = search_records(db, q, include_sensitive=False)
+
+        if not matches and any(w in q.lower() for w in ["project", "proyek", "record", "catatan", "ringkas", "status", "apa"]):
+            recent = db.execute(
+                text("SELECT category, title FROM records WHERE classification NOT IN ('secret', 'confidential') ORDER BY occurred_at DESC LIMIT 5")
+            ).mappings().all()
+            if not recent:
+                return {"reply": f"{prefix}Saat ini ada {proj_count} project dan belum ada record yang tersimpan."}
+            bullets = "\n".join(f"• [{r['category']}] {r['title']}" for r in recent)
+            return {"reply": f"{prefix}Kamu punya {proj_count} project dan {rec_count} record. Ini aktivitas terbarumu:\n{bullets}"}
+
+        if matches:
+            bullets = "\n".join(f"• [{m['category']}] {m['title']}" for m in matches[:5])
+            return {"reply": f"{prefix}Aku menemukan {len(matches)} catatan yang cocok dengan \"{q}\":\n{bullets}"}
+
+        return {"reply": f"{prefix}Belum ada catatan tentang \"{q}\" di SIKI. Coba buat record baru di menu Workspace!"}
+
+
 def _hash_password(password: str, salt: Optional[str] = None) -> str:
     s = salt or secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 100_000)
@@ -197,6 +238,47 @@ def list_linkedin_drafts(project_id: Optional[UUID] = None):
 def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
     with SessionLocal() as db:
         return {"items": search_records(db, q, project_id, include_sensitive)}
+
+
+class ChatRequest(BaseModel):
+    message: str
+    mascot_name: str = "Siki"
+    personality: str = "Cheerful"
+
+
+@app.post("/api/v1/chat")
+def chat_with_siki(payload: ChatRequest):
+    q = payload.message.strip()
+    name = payload.mascot_name or "Siki"
+    p = payload.personality
+
+    intros = {
+        "Cheerful": f"Hai! {name} siap bantu! ✨ ",
+        "Calm": f"Halo. {name} sudah cek catatanmu. ",
+        "Genius": f"Analisis {name} berdasarkan memori SIKI: ",
+        "Sassy": f"Oke, dengerin {name} ya~ 💅 ",
+    }
+    prefix = intros.get(p, intros["Cheerful"])
+
+    with SessionLocal() as db:
+        proj_count = db.execute(text("SELECT COUNT(*) FROM projects")).scalar() or 0
+        rec_count = db.execute(text("SELECT COUNT(*) FROM records")).scalar() or 0
+        matches = search_records(db, q, include_sensitive=False)
+
+        if not matches and any(w in q.lower() for w in ["project", "proyek", "record", "catatan", "ringkas", "status", "apa"]):
+            recent = db.execute(
+                text("SELECT category, title FROM records WHERE classification NOT IN ('secret', 'confidential') ORDER BY occurred_at DESC LIMIT 5")
+            ).mappings().all()
+            if not recent:
+                return {"reply": f"{prefix}Saat ini ada {proj_count} project dan belum ada record yang tersimpan."}
+            bullets = "\n".join(f"• [{r['category']}] {r['title']}" for r in recent)
+            return {"reply": f"{prefix}Kamu punya {proj_count} project dan {rec_count} record. Ini aktivitas terbarumu:\n{bullets}"}
+
+        if matches:
+            bullets = "\n".join(f"• [{m['category']}] {m['title']}" for m in matches[:5])
+            return {"reply": f"{prefix}Aku menemukan {len(matches)} catatan yang cocok dengan \"{q}\":\n{bullets}"}
+
+        return {"reply": f"{prefix}Belum ada catatan tentang \"{q}\" di SIKI. Coba buat record baru di menu Workspace!"}
 
 
 def _hash_password(password: str, salt: Optional[str] = None) -> str:
@@ -284,6 +366,47 @@ def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = 
         return {"items": search_records(db, q, project_id, include_sensitive)}
 
 
+class ChatRequest(BaseModel):
+    message: str
+    mascot_name: str = "Siki"
+    personality: str = "Cheerful"
+
+
+@app.post("/api/v1/chat")
+def chat_with_siki(payload: ChatRequest):
+    q = payload.message.strip()
+    name = payload.mascot_name or "Siki"
+    p = payload.personality
+
+    intros = {
+        "Cheerful": f"Hai! {name} siap bantu! ✨ ",
+        "Calm": f"Halo. {name} sudah cek catatanmu. ",
+        "Genius": f"Analisis {name} berdasarkan memori SIKI: ",
+        "Sassy": f"Oke, dengerin {name} ya~ 💅 ",
+    }
+    prefix = intros.get(p, intros["Cheerful"])
+
+    with SessionLocal() as db:
+        proj_count = db.execute(text("SELECT COUNT(*) FROM projects")).scalar() or 0
+        rec_count = db.execute(text("SELECT COUNT(*) FROM records")).scalar() or 0
+        matches = search_records(db, q, include_sensitive=False)
+
+        if not matches and any(w in q.lower() for w in ["project", "proyek", "record", "catatan", "ringkas", "status", "apa"]):
+            recent = db.execute(
+                text("SELECT category, title FROM records WHERE classification NOT IN ('secret', 'confidential') ORDER BY occurred_at DESC LIMIT 5")
+            ).mappings().all()
+            if not recent:
+                return {"reply": f"{prefix}Saat ini ada {proj_count} project dan belum ada record yang tersimpan."}
+            bullets = "\n".join(f"• [{r['category']}] {r['title']}" for r in recent)
+            return {"reply": f"{prefix}Kamu punya {proj_count} project dan {rec_count} record. Ini aktivitas terbarumu:\n{bullets}"}
+
+        if matches:
+            bullets = "\n".join(f"• [{m['category']}] {m['title']}" for m in matches[:5])
+            return {"reply": f"{prefix}Aku menemukan {len(matches)} catatan yang cocok dengan \"{q}\":\n{bullets}"}
+
+        return {"reply": f"{prefix}Belum ada catatan tentang \"{q}\" di SIKI. Coba buat record baru di menu Workspace!"}
+
+
 def _hash_password(password: str, salt: Optional[str] = None) -> str:
     s = salt or secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 100_000)
@@ -375,6 +498,47 @@ def list_linkedin_drafts(project_id: Optional[UUID] = None):
 def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
     with SessionLocal() as db:
         return {"items": search_records(db, q, project_id, include_sensitive)}
+
+
+class ChatRequest(BaseModel):
+    message: str
+    mascot_name: str = "Siki"
+    personality: str = "Cheerful"
+
+
+@app.post("/api/v1/chat")
+def chat_with_siki(payload: ChatRequest):
+    q = payload.message.strip()
+    name = payload.mascot_name or "Siki"
+    p = payload.personality
+
+    intros = {
+        "Cheerful": f"Hai! {name} siap bantu! ✨ ",
+        "Calm": f"Halo. {name} sudah cek catatanmu. ",
+        "Genius": f"Analisis {name} berdasarkan memori SIKI: ",
+        "Sassy": f"Oke, dengerin {name} ya~ 💅 ",
+    }
+    prefix = intros.get(p, intros["Cheerful"])
+
+    with SessionLocal() as db:
+        proj_count = db.execute(text("SELECT COUNT(*) FROM projects")).scalar() or 0
+        rec_count = db.execute(text("SELECT COUNT(*) FROM records")).scalar() or 0
+        matches = search_records(db, q, include_sensitive=False)
+
+        if not matches and any(w in q.lower() for w in ["project", "proyek", "record", "catatan", "ringkas", "status", "apa"]):
+            recent = db.execute(
+                text("SELECT category, title FROM records WHERE classification NOT IN ('secret', 'confidential') ORDER BY occurred_at DESC LIMIT 5")
+            ).mappings().all()
+            if not recent:
+                return {"reply": f"{prefix}Saat ini ada {proj_count} project dan belum ada record yang tersimpan."}
+            bullets = "\n".join(f"• [{r['category']}] {r['title']}" for r in recent)
+            return {"reply": f"{prefix}Kamu punya {proj_count} project dan {rec_count} record. Ini aktivitas terbarumu:\n{bullets}"}
+
+        if matches:
+            bullets = "\n".join(f"• [{m['category']}] {m['title']}" for m in matches[:5])
+            return {"reply": f"{prefix}Aku menemukan {len(matches)} catatan yang cocok dengan \"{q}\":\n{bullets}"}
+
+        return {"reply": f"{prefix}Belum ada catatan tentang \"{q}\" di SIKI. Coba buat record baru di menu Workspace!"}
 
 
 def _hash_password(password: str, salt: Optional[str] = None) -> str:
@@ -485,6 +649,47 @@ def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = 
         return {"items": search_records(db, q, project_id, include_sensitive)}
 
 
+class ChatRequest(BaseModel):
+    message: str
+    mascot_name: str = "Siki"
+    personality: str = "Cheerful"
+
+
+@app.post("/api/v1/chat")
+def chat_with_siki(payload: ChatRequest):
+    q = payload.message.strip()
+    name = payload.mascot_name or "Siki"
+    p = payload.personality
+
+    intros = {
+        "Cheerful": f"Hai! {name} siap bantu! ✨ ",
+        "Calm": f"Halo. {name} sudah cek catatanmu. ",
+        "Genius": f"Analisis {name} berdasarkan memori SIKI: ",
+        "Sassy": f"Oke, dengerin {name} ya~ 💅 ",
+    }
+    prefix = intros.get(p, intros["Cheerful"])
+
+    with SessionLocal() as db:
+        proj_count = db.execute(text("SELECT COUNT(*) FROM projects")).scalar() or 0
+        rec_count = db.execute(text("SELECT COUNT(*) FROM records")).scalar() or 0
+        matches = search_records(db, q, include_sensitive=False)
+
+        if not matches and any(w in q.lower() for w in ["project", "proyek", "record", "catatan", "ringkas", "status", "apa"]):
+            recent = db.execute(
+                text("SELECT category, title FROM records WHERE classification NOT IN ('secret', 'confidential') ORDER BY occurred_at DESC LIMIT 5")
+            ).mappings().all()
+            if not recent:
+                return {"reply": f"{prefix}Saat ini ada {proj_count} project dan belum ada record yang tersimpan."}
+            bullets = "\n".join(f"• [{r['category']}] {r['title']}" for r in recent)
+            return {"reply": f"{prefix}Kamu punya {proj_count} project dan {rec_count} record. Ini aktivitas terbarumu:\n{bullets}"}
+
+        if matches:
+            bullets = "\n".join(f"• [{m['category']}] {m['title']}" for m in matches[:5])
+            return {"reply": f"{prefix}Aku menemukan {len(matches)} catatan yang cocok dengan \"{q}\":\n{bullets}"}
+
+        return {"reply": f"{prefix}Belum ada catatan tentang \"{q}\" di SIKI. Coba buat record baru di menu Workspace!"}
+
+
 def _hash_password(password: str, salt: Optional[str] = None) -> str:
     s = salt or secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 100_000)
@@ -576,6 +781,47 @@ def list_linkedin_drafts(project_id: Optional[UUID] = None):
 def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
     with SessionLocal() as db:
         return {"items": search_records(db, q, project_id, include_sensitive)}
+
+
+class ChatRequest(BaseModel):
+    message: str
+    mascot_name: str = "Siki"
+    personality: str = "Cheerful"
+
+
+@app.post("/api/v1/chat")
+def chat_with_siki(payload: ChatRequest):
+    q = payload.message.strip()
+    name = payload.mascot_name or "Siki"
+    p = payload.personality
+
+    intros = {
+        "Cheerful": f"Hai! {name} siap bantu! ✨ ",
+        "Calm": f"Halo. {name} sudah cek catatanmu. ",
+        "Genius": f"Analisis {name} berdasarkan memori SIKI: ",
+        "Sassy": f"Oke, dengerin {name} ya~ 💅 ",
+    }
+    prefix = intros.get(p, intros["Cheerful"])
+
+    with SessionLocal() as db:
+        proj_count = db.execute(text("SELECT COUNT(*) FROM projects")).scalar() or 0
+        rec_count = db.execute(text("SELECT COUNT(*) FROM records")).scalar() or 0
+        matches = search_records(db, q, include_sensitive=False)
+
+        if not matches and any(w in q.lower() for w in ["project", "proyek", "record", "catatan", "ringkas", "status", "apa"]):
+            recent = db.execute(
+                text("SELECT category, title FROM records WHERE classification NOT IN ('secret', 'confidential') ORDER BY occurred_at DESC LIMIT 5")
+            ).mappings().all()
+            if not recent:
+                return {"reply": f"{prefix}Saat ini ada {proj_count} project dan belum ada record yang tersimpan."}
+            bullets = "\n".join(f"• [{r['category']}] {r['title']}" for r in recent)
+            return {"reply": f"{prefix}Kamu punya {proj_count} project dan {rec_count} record. Ini aktivitas terbarumu:\n{bullets}"}
+
+        if matches:
+            bullets = "\n".join(f"• [{m['category']}] {m['title']}" for m in matches[:5])
+            return {"reply": f"{prefix}Aku menemukan {len(matches)} catatan yang cocok dengan \"{q}\":\n{bullets}"}
+
+        return {"reply": f"{prefix}Belum ada catatan tentang \"{q}\" di SIKI. Coba buat record baru di menu Workspace!"}
 
 
 def _hash_password(password: str, salt: Optional[str] = None) -> str:
