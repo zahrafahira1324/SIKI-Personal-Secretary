@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import AuthGate, { AuthUser } from "@/components/AuthGate";
-import SikiMascot from "@/components/SikiMascot";
+import SikiMascot, { DEFAULT_MASCOT_PREFS, MascotPrefs } from "@/components/SikiMascot";
 
 const API_BASE = "http://127.0.0.1:8000";
 const NAV_ITEMS = ["Dashboard", "Workspace", "Projects", "Knowledge", "Issues", "LinkedIn"];
@@ -26,6 +26,8 @@ export default function HomePage() {
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
   const [searchQ, setSearchQ] = useState("");
   const [searchResults, setSearchResults] = useState<RecordItem[]>([]);
+  const [mascotPrefs, setMascotPrefs] = useState<MascotPrefs>(DEFAULT_MASCOT_PREFS);
+  const [showCustomizer, setShowCustomizer] = useState(false);
   const cursorGlowRef = useRef<HTMLDivElement>(null);
 
   // Form states
@@ -80,9 +82,25 @@ export default function HomePage() {
         // ignore invalid json
       }
     }
+    const savedMascot = localStorage.getItem("siki_mascot_prefs");
+    if (savedMascot) {
+      try {
+        setMascotPrefs(JSON.parse(savedMascot));
+      } catch {
+        // ignore
+      }
+    }
     setAuthChecked(true);
     loadAll();
   }, []);
+
+  const updateMascotPrefs = (patch: Partial<MascotPrefs>) => {
+    setMascotPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      localStorage.setItem("siki_mascot_prefs", JSON.stringify(next));
+      return next;
+    });
+  };
 
   const handleLogout = () => {
     localStorage.removeItem("siki_user");
@@ -240,7 +258,68 @@ export default function HomePage() {
         {activeNav === "Dashboard" && (
           <div className="space-y-8 pt-6">
             <div className="text-center space-y-2">
-              <SikiMascot size={110} />
+              <div className="flex flex-col items-center">
+                <SikiMascot size={115} prefs={mascotPrefs} onClick={() => setShowCustomizer(!showCustomizer)} />
+                <button
+                  onClick={() => setShowCustomizer(!showCustomizer)}
+                  className="text-[11px] px-3 py-1 rounded-full bg-white/80 dark:bg-[#151722] border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-300 hover:border-pink-400 transition"
+                >
+                  ✨ Customize {mascotPrefs.name} ({mascotPrefs.personality})
+                </button>
+              </div>
+              {showCustomizer && (
+                <div className="max-w-lg mx-auto p-4 rounded-2xl bg-white/90 dark:bg-[#151722] border border-pink-200 dark:border-slate-800 shadow-lg text-left space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[11px] text-slate-500">Mascot Name</label>
+                      <input
+                        value={mascotPrefs.name}
+                        onChange={(e) => updateMascotPrefs({ name: e.target.value })}
+                        className={`w-full mt-1 ${inputClass}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-500">Personality</label>
+                      <select
+                        value={mascotPrefs.personality}
+                        onChange={(e) => updateMascotPrefs({ personality: e.target.value as MascotPrefs["personality"] })}
+                        className={`w-full mt-1 ${inputClass}`}
+                      >
+                        {["Cheerful", "Calm", "Genius", "Sassy"].map((p) => (
+                          <option key={p} value={p}>{p}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-500">Headwear</label>
+                      <select
+                        value={mascotPrefs.headwear}
+                        onChange={(e) => updateMascotPrefs({ headwear: e.target.value as MascotPrefs["headwear"] })}
+                        className={`w-full mt-1 ${inputClass}`}
+                      >
+                        <option value="none">None</option>
+                        <option value="ribbon">Pink Ribbon</option>
+                        <option value="crown">Gold Crown</option>
+                        <option value="cat_ears">Cat Ears</option>
+                        <option value="beret">Sky Beret</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-500">Outfit</label>
+                      <select
+                        value={mascotPrefs.outfit}
+                        onChange={(e) => updateMascotPrefs({ outfit: e.target.value as MascotPrefs["outfit"] })}
+                        className={`w-full mt-1 ${inputClass}`}
+                      >
+                        <option value="none">None</option>
+                        <option value="bowtie">Bowtie</option>
+                        <option value="scarf">Cozy Scarf</option>
+                        <option value="hoodie">Sky Hoodie</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              )}
               <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
                 What are we working on,{" "}
                 <span className="bg-gradient-to-r from-pink-500 to-sky-500 bg-clip-text text-transparent">
