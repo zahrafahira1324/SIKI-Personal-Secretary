@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.1.0] - 2026-12-18
+### Added
+- Created Next.js Core UI foundation (`frontend/`) with rose-pink theme, light/dark toggle, collapsible sidebar, and Dashboard layout on port `3001`.
+- Created `docs/FRONTEND_UI.md` and updated `docs/PROJECT_STATUS.md` to Phase 3.1 (Pending Owner Approval).
+
 ## [2.1.0] - 2026-12-18
 ### Added
 - Created FastAPI backend foundation (`backend/app/main.py`, `db.py`, `config.py`, `requirements.txt`) with `/health`, `/api/v1/projects`, and `/api/v1/records`.

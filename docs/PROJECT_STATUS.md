@@ -1,10 +1,10 @@
 # SIKI Project Status
 
 ## Current Phase & Subphase
-- **Current Phase:** Phase 2 — Backend API
-- **Current Subphase:** Phase 2.1 — FastAPI Backend Foundation
-- **Approval Status:** Pending Owner Approval (Phase 2.1 Complete; Phase 0.1–1.1 APPROVED & COMPLETED)
-- **Next Phase:** Phase 3 — Core UI (Awaiting Phase 2.1 approval)
+- **Current Phase:** Phase 3 — Core UI
+- **Current Subphase:** Phase 3.1 — Next.js Core UI Foundation
+- **Approval Status:** Pending Owner Approval (Phase 3.1 Complete; Phase 0.1–2.1 APPROVED & COMPLETED)
+- **Next Phase:** Phase 4 — MCP Server (Awaiting Phase 3.1 approval)
 
 ## Completed Work (Phase 0.1)
 - Inspected workspace (`C:\Fakhirah\SIKI-Personalized-Secretary`) and confirmed it was empty.
