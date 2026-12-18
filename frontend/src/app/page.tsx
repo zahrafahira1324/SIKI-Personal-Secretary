@@ -27,18 +27,6 @@ export default function HomePage() {
   const [searchResults, setSearchResults] = useState<RecordItem[]>([]);
   const cursorGlowRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!user || !cursorGlowRef.current) return;
-    const xTo = gsap.quickTo(cursorGlowRef.current, "x", { duration: 0.45, ease: "power3.out" });
-    const yTo = gsap.quickTo(cursorGlowRef.current, "y", { duration: 0.45, ease: "power3.out" });
-    const onMove = (e: MouseEvent) => {
-      xTo(e.clientX - 140);
-      yTo(e.clientY - 140);
-    };
-    window.addEventListener("mousemove", onMove);
-    return () => window.removeEventListener("mousemove", onMove);
-  }, [user]);
-
   // Form states
   const [projSlug, setProjSlug] = useState("");
   const [projName, setProjName] = useState("");
@@ -47,6 +35,18 @@ export default function HomePage() {
   const [recTitle, setRecTitle] = useState("");
   const [recContent, setRecContent] = useState("");
   const [draftTitle, setDraftTitle] = useState("");
+
+  useEffect(() => {
+    if (!user || !cursorGlowRef.current) return;
+    const xTo = gsap.quickTo(cursorGlowRef.current, "x", { duration: 0.45, ease: "power3.out" });
+    const yTo = gsap.quickTo(cursorGlowRef.current, "y", { duration: 0.45, ease: "power3.out" });
+    const onMove = (e: MouseEvent) => {
+      xTo(e.clientX - 160);
+      yTo(e.clientY - 160);
+    };
+    window.addEventListener("mousemove", onMove);
+    return () => window.removeEventListener("mousemove", onMove);
+  }, [user]);
 
   const loadAll = async () => {
     try {
@@ -156,14 +156,32 @@ export default function HomePage() {
     setSearchResults(res.items || []);
   };
 
+  const inputClass =
+    "px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-[#151722] text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-400/60";
+
   return (
-    <div className="relative min-h-screen flex overflow-hidden">
-      <div ref={cursorGlowRef} className="pointer-events-none fixed top-0 left-0 w-72 h-72 rounded-full bg-gradient-to-r from-pink-400/20 to-sky-400/20 blur-3xl z-0" />
-      <aside className={`${sidebarOpen ? "w-60" : "w-16"} transition-all duration-200 border-r border-rose-200 dark:border-rose-900/50 bg-white/80 dark:bg-[#24161c] flex flex-col justify-between p-3`}>
+    <div className="relative min-h-screen flex overflow-hidden bg-[#f8fafc] dark:bg-[#0d0e14] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+      <div
+        ref={cursorGlowRef}
+        className="pointer-events-none fixed top-0 left-0 w-80 h-80 rounded-full bg-gradient-to-r from-pink-400/20 to-sky-400/20 dark:from-pink-500/15 dark:to-sky-500/15 blur-3xl z-0"
+      />
+
+      <aside
+        className={`${
+          sidebarOpen ? "w-60" : "w-16"
+        } relative z-10 transition-all duration-200 border-r border-slate-200/80 dark:border-slate-800/80 bg-white/75 dark:bg-[#12131c]/90 backdrop-blur-xl flex flex-col justify-between p-3`}
+      >
         <div>
-          <div className="flex items-center justify-between mb-6">
-            {sidebarOpen && <span className="font-bold text-lg bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent">SIKI</span>}
-            <button onClick={() => setSidebarOpen(!sidebarOpen)} className="px-2 py-1 text-xs rounded border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/40">
+          <div className="flex items-center justify-between mb-6 px-1">
+            {sidebarOpen && (
+              <span className="font-bold text-lg bg-gradient-to-r from-pink-500 to-sky-500 bg-clip-text text-transparent">
+                SIKI
+              </span>
+            )}
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="px-2 py-1 text-xs rounded-lg border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
               {sidebarOpen ? "«" : "»"}
             </button>
           </div>
@@ -172,8 +190,10 @@ export default function HomePage() {
               <button
                 key={item}
                 onClick={() => setActiveNav(item)}
-                className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition ${
-                  activeNav === item ? "bg-gradient-to-r from-pink-500 to-sky-500 text-white shadow-sm" : "hover:bg-pink-100/70 dark:hover:bg-sky-900/30"
+                className={`w-full text-left px-3 py-2 rounded-xl text-sm font-medium transition ${
+                  activeNav === item
+                    ? "bg-gradient-to-r from-pink-500 to-sky-500 text-white shadow-sm"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
                 }`}
               >
                 {sidebarOpen ? item : item[0]}
@@ -181,52 +201,103 @@ export default function HomePage() {
             ))}
           </nav>
         </div>
+
         <div className="space-y-2">
-          <button onClick={toggleTheme} className="w-full px-3 py-2 rounded-lg text-xs border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/40">
-            {sidebarOpen ? (darkMode ? "Light Mode" : "Dark Mode") : darkMode ? "☀" : "🌙"}
+          <button
+            onClick={toggleTheme}
+            className="w-full px-3 py-2 rounded-xl text-xs border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
+          >
+            {sidebarOpen ? (darkMode ? "☀ Light Mode" : "🌙 Dark Mode") : darkMode ? "☀" : "🌙"}
           </button>
-          <button onClick={handleLogout} className="w-full px-3 py-2 rounded-lg text-xs text-roseBrand-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/40">
+          <button
+            onClick={handleLogout}
+            className="w-full px-3 py-2 rounded-xl text-xs border border-slate-200 dark:border-slate-800 text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-950/30"
+          >
             {sidebarOpen ? `Logout (${user.username})` : "⏻"}
           </button>
         </div>
       </aside>
 
-      <main className="flex-1 p-6 md:p-8 space-y-6">
+      <main className="relative z-10 flex-1 p-6 md:p-10 max-w-5xl mx-auto w-full space-y-8">
         <header className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent dark:from-pink-400 dark:to-sky-400">{activeNav}</h1>
-            <p className="text-xs text-slate-600 dark:text-rose-200/70">Backend: {health}</p>
+          <div className="flex items-center gap-3">
+            <h1 className="text-xl font-semibold bg-gradient-to-r from-pink-500 to-sky-500 bg-clip-text text-transparent">
+              {activeNav}
+            </h1>
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+              {health}
+            </span>
           </div>
-          <button onClick={loadAll} className="text-xs px-3 py-1.5 rounded-lg bg-rose-100 text-roseBrand-700 dark:bg-rose-900/50 dark:text-rose-200 hover:opacity-80">
+          <button
+            onClick={loadAll}
+            className="text-xs px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
             Refresh
           </button>
         </header>
 
         {activeNav === "Dashboard" && (
-          <div className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="p-4 rounded-xl bg-white/85 dark:bg-[#24161c] border border-pink-200/70 dark:border-sky-900/50 shadow-sm">
-                <p className="text-xs text-slate-500">Projects</p>
-                <p className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent">{projects.length}</p>
-              </div>
-              <div className="p-4 rounded-xl bg-white/85 dark:bg-[#24161c] border border-pink-200/70 dark:border-sky-900/50 shadow-sm">
-                <p className="text-xs text-slate-500">Records</p>
-                <p className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent">{records.length}</p>
-              </div>
-              <div className="p-4 rounded-xl bg-white/85 dark:bg-[#24161c] border border-pink-200/70 dark:border-sky-900/50 shadow-sm">
-                <p className="text-xs text-slate-500">LinkedIn Drafts</p>
-                <p className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent">{drafts.length}</p>
-              </div>
+          <div className="space-y-8 pt-6">
+            <div className="text-center space-y-2">
+              <h2 className="text-3xl md:text-4xl font-bold tracking-tight">
+                What are we working on,{" "}
+                <span className="bg-gradient-to-r from-pink-500 to-sky-500 bg-clip-text text-transparent">
+                  {user.username}
+                </span>
+                ?
+              </h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {projects.length} projects • {records.length} records • {drafts.length} LinkedIn drafts
+              </p>
             </div>
-            <form onSubmit={handleSearch} className="flex gap-2">
-              <input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="Search records..." className="flex-1 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
-              <button type="submit" className="px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium shadow-sm">Search</button>
+
+            <form onSubmit={handleSearch} className="max-w-2xl mx-auto flex gap-2 p-2 rounded-2xl bg-white/90 dark:bg-[#151722] border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/40 dark:shadow-none">
+              <input
+                value={searchQ}
+                onChange={(e) => setSearchQ(e.target.value)}
+                placeholder="Ask or search your SIKI memory..."
+                className="flex-1 px-3 py-2 bg-transparent text-sm focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium transition"
+              >
+                Search
+              </button>
             </form>
-            {searchResults.length > 0 && (
-              <div className="space-y-2">
-                {searchResults.map((r) => (
-                  <div key={r.id} className="p-3 rounded-lg bg-white dark:bg-[#24161c] border border-rose-200 dark:border-rose-900/50 text-sm">
-                    <span className="font-semibold text-roseBrand-600">[{r.category}]</span> {r.title}
+
+            <div className="flex flex-wrap justify-center gap-2">
+              {[
+                { label: "+ New Record", nav: "Workspace" },
+                { label: "+ New Project", nav: "Projects" },
+                { label: "Daily Summary", nav: "Knowledge" },
+                { label: "LinkedIn Draft", nav: "LinkedIn" },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  onClick={() => setActiveNav(chip.nav)}
+                  className="px-4 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-[#151722] hover:border-pink-400 dark:hover:border-sky-500 transition"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+
+            {(searchResults.length > 0 ? searchResults : records.slice(0, 5)).length > 0 && (
+              <div className="max-w-2xl mx-auto space-y-2">
+                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider px-1">
+                  {searchResults.length > 0 ? "Search Results" : "Recent Activity"}
+                </p>
+                {(searchResults.length > 0 ? searchResults : records.slice(0, 5)).map((r) => (
+                  <div
+                    key={r.id}
+                    className="px-4 py-3 rounded-xl bg-white/70 dark:bg-[#151722]/80 border border-slate-200/70 dark:border-slate-800/80 text-sm flex items-center justify-between"
+                  >
+                    <div>
+                      <span className="text-xs font-semibold text-pink-500 dark:text-sky-400 mr-2">[{r.category}]</span>
+                      <span>{r.title}</span>
+                    </div>
+                    <span className="text-[11px] text-slate-400">{r.classification}</span>
                   </div>
                 ))}
               </div>
@@ -237,15 +308,21 @@ export default function HomePage() {
         {activeNav === "Projects" && (
           <div className="space-y-4">
             <form onSubmit={handleCreateProject} className="flex flex-wrap gap-2">
-              <input value={projSlug} onChange={(e) => setProjSlug(e.target.value)} placeholder="slug (e.g. siki)" className="px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
-              <input value={projName} onChange={(e) => setProjName(e.target.value)} placeholder="Project Name" className="flex-1 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
-              <button type="submit" className="px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium shadow-sm">Create Project</button>
+              <input value={projSlug} onChange={(e) => setProjSlug(e.target.value)} placeholder="slug (e.g. siki)" className={inputClass} />
+              <input value={projName} onChange={(e) => setProjName(e.target.value)} placeholder="Project Name" className={`flex-1 ${inputClass}`} />
+              <button type="submit" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white text-sm font-medium">
+                Create Project
+              </button>
             </form>
             <div className="space-y-2">
               {projects.map((p) => (
-                <div key={p.id} className="p-4 rounded-xl bg-white dark:bg-[#24161c] border border-rose-200 dark:border-rose-900/50">
-                  <div className="font-semibold text-roseBrand-600">{p.name} <span className="text-xs text-slate-400">({p.slug})</span></div>
-                  <div className="text-xs text-slate-500 mt-1">Status: {p.status} • Classification: {p.classification}</div>
+                <div key={p.id} className="p-4 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800">
+                  <div className="font-semibold text-pink-600 dark:text-sky-400">
+                    {p.name} <span className="text-xs text-slate-400">({p.slug})</span>
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Status: {p.status} • Classification: {p.classification}
+                  </div>
                 </div>
               ))}
             </div>
@@ -254,43 +331,49 @@ export default function HomePage() {
 
         {(activeNav === "Workspace" || activeNav === "Issues") && (
           <div className="space-y-4">
-            <form onSubmit={handleCreateRecord} className="space-y-2 p-4 rounded-xl bg-white dark:bg-[#24161c] border border-rose-200 dark:border-rose-900/50">
+            <form onSubmit={handleCreateRecord} className="space-y-3 p-5 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800">
               <div className="flex flex-wrap gap-2">
-                <select value={recProjectId} onChange={(e) => setRecProjectId(e.target.value)} className="px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm">
+                <select value={recProjectId} onChange={(e) => setRecProjectId(e.target.value)} className={inputClass}>
                   <option value="">Select Project</option>
-                  {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
                 </select>
-                <select value={recCategory} onChange={(e) => setRecCategory(e.target.value)} className="px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm">
+                <select value={recCategory} onChange={(e) => setRecCategory(e.target.value)} className={inputClass}>
                   {["requirement", "analysis", "proposal", "decision", "implementation", "test", "issue", "pending", "summary"].map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>
-                <input value={recTitle} onChange={(e) => setRecTitle(e.target.value)} placeholder="Record title" className="flex-1 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
+                <input value={recTitle} onChange={(e) => setRecTitle(e.target.value)} placeholder="Record title" className={`flex-1 ${inputClass}`} />
               </div>
-              <textarea value={recContent} onChange={(e) => setRecContent(e.target.value)} placeholder="Markdown notes..." rows={3} className="w-full px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
-              <button type="submit" className="px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium shadow-sm">Save Record</button>
+              <textarea value={recContent} onChange={(e) => setRecContent(e.target.value)} placeholder="Markdown notes..." rows={3} className={`w-full ${inputClass}`} />
+              <button type="submit" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white text-sm font-medium">
+                Save Record
+              </button>
             </form>
             <div className="space-y-2">
-              {records.filter((r) => activeNav !== "Issues" || r.category === "issue").map((r) => (
-                <div key={r.id} className="p-3 rounded-xl bg-white dark:bg-[#24161c] border border-rose-200 dark:border-rose-900/50 text-sm">
-                  <span className="font-semibold text-roseBrand-600">[{r.category}]</span> {r.title}
-                  <span className="ml-2 text-xs text-slate-400">({r.classification})</span>
-                </div>
-              ))}
+              {records
+                .filter((r) => activeNav !== "Issues" || r.category === "issue")
+                .map((r) => (
+                  <div key={r.id} className="px-4 py-3 rounded-xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800 text-sm">
+                    <span className="font-semibold text-pink-500 dark:text-sky-400">[{r.category}]</span> {r.title}
+                    <span className="ml-2 text-xs text-slate-400">({r.classification})</span>
+                  </div>
+                ))}
             </div>
           </div>
         )}
 
         {activeNav === "Knowledge" && (
           <div className="space-y-4">
-            <button onClick={handleGenerateSummary} className="px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium shadow-sm">
+            <button onClick={handleGenerateSummary} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white text-sm font-medium">
               Generate Today&apos;s Daily Summary
             </button>
             <div className="space-y-2">
               {summaries.map((s) => (
-                <div key={s.id} className="p-4 rounded-xl bg-white dark:bg-[#24161c] border border-rose-200 dark:border-rose-900/50">
-                  <div className="font-semibold text-roseBrand-600 mb-1">{s.summary_date}</div>
-                  <pre className="text-xs whitespace-pre-wrap">{s.content_md}</pre>
+                <div key={s.id} className="p-4 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800">
+                  <div className="font-semibold text-pink-500 dark:text-sky-400 mb-1">{s.summary_date}</div>
+                  <pre className="text-xs whitespace-pre-wrap text-slate-700 dark:text-slate-300">{s.content_md}</pre>
                 </div>
               ))}
             </div>
@@ -300,14 +383,18 @@ export default function HomePage() {
         {activeNav === "LinkedIn" && (
           <div className="space-y-4">
             <form onSubmit={handleGenerateDraft} className="flex gap-2">
-              <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} placeholder="Draft topic/title..." className="flex-1 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
-              <button type="submit" className="px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium shadow-sm">Generate Draft</button>
+              <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} placeholder="Draft topic/title..." className={`flex-1 ${inputClass}`} />
+              <button type="submit" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white text-sm font-medium">
+                Generate Draft
+              </button>
             </form>
             <div className="space-y-2">
               {drafts.map((d) => (
-                <div key={d.id} className="p-4 rounded-xl bg-white dark:bg-[#24161c] border border-rose-200 dark:border-rose-900/50">
-                  <div className="font-semibold text-roseBrand-600">{d.title} <span className="text-xs text-slate-400">({d.status})</span></div>
-                  <pre className="text-xs whitespace-pre-wrap mt-2">{d.draft_md}</pre>
+                <div key={d.id} className="p-4 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800">
+                  <div className="font-semibold text-pink-500 dark:text-sky-400">
+                    {d.title} <span className="text-xs text-slate-400">({d.status})</span>
+                  </div>
+                  <pre className="text-xs whitespace-pre-wrap mt-2 text-slate-700 dark:text-slate-300">{d.draft_md}</pre>
                 </div>
               ))}
             </div>

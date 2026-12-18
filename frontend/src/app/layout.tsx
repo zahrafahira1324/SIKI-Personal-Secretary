@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="bg-gradient-to-br from-pink-50 via-sky-50 to-blue-50 text-slate-900 dark:bg-[#13111c] dark:text-sky-50 antialiased">
+      <body className="bg-[#f8fafc] text-slate-900 dark:bg-[#0d0e14] dark:text-slate-100 antialiased transition-colors duration-200">
         {children}
       </body>
     </html>
