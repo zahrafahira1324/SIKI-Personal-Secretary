@@ -1,10 +1,10 @@
 # SIKI Project Status
 
 ## Current Phase & Subphase
-- **Current Phase:** Phase 6 — LinkedIn Draft Generator
-- **Current Subphase:** Phase 6.1 — Draft-Only LinkedIn Generator
-- **Approval Status:** Pending Owner Approval (Phase 6.1 Complete; Phase 0.1–5.1 APPROVED & COMPLETED)
-- **Next Phase:** Phase 7 — RAG & Semantic Search (Awaiting Phase 6.1 approval)
+- **Current Phase:** Phase 7 — RAG & Semantic Search
+- **Current Subphase:** Phase 7.1 — Local-First Search & Retrieval Foundation
+- **Approval Status:** Pending Owner Approval (Phase 7.1 Complete; Phase 0.1–6.1 APPROVED & COMPLETED)
+- **Next Phase:** Phase 8 — Testing (Awaiting Phase 7.1 approval)
 
 ## Completed Work (Phase 0.1)
 - Inspected workspace (`C:\Fakhirah\SIKI-Personalized-Secretary`) and confirmed it was empty.

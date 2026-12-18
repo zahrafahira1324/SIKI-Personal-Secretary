@@ -9,6 +9,7 @@ from sqlalchemy import text
 from app.db import SessionLocal, check_db_connection
 from app.knowledge import generate_daily_summary
 from app.linkedin import generate_linkedin_draft
+from app.rag import search_records
 
 app = FastAPI(title="SIKI Backend API", version="0.1.0")
 
@@ -88,6 +89,12 @@ def list_daily_summaries(project_id: Optional[UUID] = None):
         return {"items": [dict(r) for r in rows]}
 
 
+@app.get("/api/v1/search")
+def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
+    with SessionLocal() as db:
+        return {"items": search_records(db, q, project_id, include_sensitive)}
+
+
 class LinkedInDraftRequest(BaseModel):
     project_id: UUID
     title: str
@@ -110,6 +117,12 @@ def list_linkedin_drafts(project_id: Optional[UUID] = None):
     with SessionLocal() as db:
         rows = db.execute(text(query), params).mappings().all()
         return {"items": [dict(r) for r in rows]}
+
+
+@app.get("/api/v1/search")
+def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
+    with SessionLocal() as db:
+        return {"items": search_records(db, q, project_id, include_sensitive)}
 
 
 @app.get("/api/v1/records")
@@ -128,6 +141,12 @@ def list_records(project_id: Optional[UUID] = None, category: Optional[str] = No
         return {"items": [dict(r) for r in rows]}
 
 
+@app.get("/api/v1/search")
+def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
+    with SessionLocal() as db:
+        return {"items": search_records(db, q, project_id, include_sensitive)}
+
+
 class LinkedInDraftRequest(BaseModel):
     project_id: UUID
     title: str
@@ -150,6 +169,12 @@ def list_linkedin_drafts(project_id: Optional[UUID] = None):
     with SessionLocal() as db:
         rows = db.execute(text(query), params).mappings().all()
         return {"items": [dict(r) for r in rows]}
+
+
+@app.get("/api/v1/search")
+def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
+    with SessionLocal() as db:
+        return {"items": search_records(db, q, project_id, include_sensitive)}
 
 
 @app.post("/api/v1/records", status_code=201)
@@ -191,6 +216,12 @@ def list_daily_summaries(project_id: Optional[UUID] = None):
         return {"items": [dict(r) for r in rows]}
 
 
+@app.get("/api/v1/search")
+def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
+    with SessionLocal() as db:
+        return {"items": search_records(db, q, project_id, include_sensitive)}
+
+
 class LinkedInDraftRequest(BaseModel):
     project_id: UUID
     title: str
@@ -213,3 +244,9 @@ def list_linkedin_drafts(project_id: Optional[UUID] = None):
     with SessionLocal() as db:
         rows = db.execute(text(query), params).mappings().all()
         return {"items": [dict(r) for r in rows]}
+
+
+@app.get("/api/v1/search")
+def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
+    with SessionLocal() as db:
+        return {"items": search_records(db, q, project_id, include_sensitive)}

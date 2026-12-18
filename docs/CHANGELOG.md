@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.1.0] - 2026-12-18
+### Added
+- Added local-first search & retrieval module (`backend/app/rag.py`) and `GET /api/v1/search` endpoint.
+- Updated `docs/PROJECT_STATUS.md` to Phase 7.1 (Pending Owner Approval).
+
 ## [6.1.0] - 2026-12-18
 ### Added
 - Added draft-only LinkedIn generator (`backend/app/linkedin.py`) filtering only `public`/`internal` records (`DEC-004`) and `/api/v1/linkedin/drafts` endpoints.
