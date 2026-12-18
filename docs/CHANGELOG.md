@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0] - 2026-12-18
+### Added
+- Completed Phase 0.5 Database Design (`docs/DATABASE_DESIGN.md`) covering topology, ERD (7 core tables), constraints/indexes, and data lifecycle/privacy.
+- Updated `docs/PROJECT_STATUS.md` to Phase 0.5 (Pending Owner Approval).
+
 ## [0.4.0] - 2026-12-18
 ### Added
 - Completed Phase 0.4 Architecture & Technology Decisions (`docs/ARCHITECTURE.md`) with proposed stack, port allocation, security architecture, and ADRs (`ADR-001`–`ADR-005`).
