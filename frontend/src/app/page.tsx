@@ -147,7 +147,7 @@ export default function HomePage() {
       <aside className={`${sidebarOpen ? "w-60" : "w-16"} transition-all duration-200 border-r border-rose-200 dark:border-rose-900/50 bg-white/80 dark:bg-[#24161c] flex flex-col justify-between p-3`}>
         <div>
           <div className="flex items-center justify-between mb-6">
-            {sidebarOpen && <span className="font-bold text-lg text-roseBrand-600 dark:text-rose-400">SIKI</span>}
+            {sidebarOpen && <span className="font-bold text-lg bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent">SIKI</span>}
             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="px-2 py-1 text-xs rounded border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/40">
               {sidebarOpen ? "«" : "»"}
             </button>
@@ -179,7 +179,7 @@ export default function HomePage() {
       <main className="flex-1 p-6 md:p-8 space-y-6">
         <header className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-roseBrand-700 dark:text-rose-300">{activeNav}</h1>
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent dark:from-pink-400 dark:to-sky-400">{activeNav}</h1>
             <p className="text-xs text-slate-600 dark:text-rose-200/70">Backend: {health}</p>
           </div>
           <button onClick={loadAll} className="text-xs px-3 py-1.5 rounded-lg bg-rose-100 text-roseBrand-700 dark:bg-rose-900/50 dark:text-rose-200 hover:opacity-80">
@@ -190,22 +190,22 @@ export default function HomePage() {
         {activeNav === "Dashboard" && (
           <div className="space-y-6">
             <div className="grid gap-4 md:grid-cols-3">
-              <div className="p-4 rounded-xl bg-white dark:bg-[#24161c] border border-rose-200 dark:border-rose-900/50">
+              <div className="p-4 rounded-xl bg-white/85 dark:bg-[#24161c] border border-pink-200/70 dark:border-sky-900/50 shadow-sm">
                 <p className="text-xs text-slate-500">Projects</p>
-                <p className="text-2xl font-bold text-roseBrand-600">{projects.length}</p>
+                <p className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent">{projects.length}</p>
               </div>
-              <div className="p-4 rounded-xl bg-white dark:bg-[#24161c] border border-rose-200 dark:border-rose-900/50">
+              <div className="p-4 rounded-xl bg-white/85 dark:bg-[#24161c] border border-pink-200/70 dark:border-sky-900/50 shadow-sm">
                 <p className="text-xs text-slate-500">Records</p>
-                <p className="text-2xl font-bold text-roseBrand-600">{records.length}</p>
+                <p className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent">{records.length}</p>
               </div>
-              <div className="p-4 rounded-xl bg-white dark:bg-[#24161c] border border-rose-200 dark:border-rose-900/50">
+              <div className="p-4 rounded-xl bg-white/85 dark:bg-[#24161c] border border-pink-200/70 dark:border-sky-900/50 shadow-sm">
                 <p className="text-xs text-slate-500">LinkedIn Drafts</p>
-                <p className="text-2xl font-bold text-roseBrand-600">{drafts.length}</p>
+                <p className="text-2xl font-bold bg-gradient-to-r from-pink-600 to-sky-600 bg-clip-text text-transparent">{drafts.length}</p>
               </div>
             </div>
             <form onSubmit={handleSearch} className="flex gap-2">
               <input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="Search records..." className="flex-1 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
-              <button type="submit" className="px-4 py-2 rounded-lg bg-roseBrand-600 text-white text-sm font-medium">Search</button>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium shadow-sm">Search</button>
             </form>
             {searchResults.length > 0 && (
               <div className="space-y-2">
@@ -224,7 +224,7 @@ export default function HomePage() {
             <form onSubmit={handleCreateProject} className="flex flex-wrap gap-2">
               <input value={projSlug} onChange={(e) => setProjSlug(e.target.value)} placeholder="slug (e.g. siki)" className="px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
               <input value={projName} onChange={(e) => setProjName(e.target.value)} placeholder="Project Name" className="flex-1 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
-              <button type="submit" className="px-4 py-2 rounded-lg bg-roseBrand-600 text-white text-sm font-medium">Create Project</button>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium shadow-sm">Create Project</button>
             </form>
             <div className="space-y-2">
               {projects.map((p) => (
@@ -253,7 +253,7 @@ export default function HomePage() {
                 <input value={recTitle} onChange={(e) => setRecTitle(e.target.value)} placeholder="Record title" className="flex-1 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
               </div>
               <textarea value={recContent} onChange={(e) => setRecContent(e.target.value)} placeholder="Markdown notes..." rows={3} className="w-full px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
-              <button type="submit" className="px-4 py-2 rounded-lg bg-roseBrand-600 text-white text-sm font-medium">Save Record</button>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium shadow-sm">Save Record</button>
             </form>
             <div className="space-y-2">
               {records.filter((r) => activeNav !== "Issues" || r.category === "issue").map((r) => (
@@ -268,7 +268,7 @@ export default function HomePage() {
 
         {activeNav === "Knowledge" && (
           <div className="space-y-4">
-            <button onClick={handleGenerateSummary} className="px-4 py-2 rounded-lg bg-roseBrand-600 text-white text-sm font-medium">
+            <button onClick={handleGenerateSummary} className="px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium shadow-sm">
               Generate Today&apos;s Daily Summary
             </button>
             <div className="space-y-2">
@@ -286,7 +286,7 @@ export default function HomePage() {
           <div className="space-y-4">
             <form onSubmit={handleGenerateDraft} className="flex gap-2">
               <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} placeholder="Draft topic/title..." className="flex-1 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#24161c] text-sm" />
-              <button type="submit" className="px-4 py-2 rounded-lg bg-roseBrand-600 text-white text-sm font-medium">Generate Draft</button>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium shadow-sm">Generate Draft</button>
             </form>
             <div className="space-y-2">
               {drafts.map((d) => (
