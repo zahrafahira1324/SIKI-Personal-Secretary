@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import AuthGate, { AuthUser } from "@/components/AuthGate";
 
 const API_BASE = "http://127.0.0.1:8000";
 const NAV_ITEMS = ["Dashboard", "Workspace", "Projects", "Knowledge", "Issues", "LinkedIn"];
@@ -11,6 +12,8 @@ type SummaryItem = { id: string; project_id: string; summary_date: string; conte
 type DraftItem = { id: string; project_id: string; title: string; draft_md: string; status: string };
 
 export default function HomePage() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
   const [activeNav, setActiveNav] = useState("Dashboard");
@@ -54,8 +57,26 @@ export default function HomePage() {
   };
 
   useEffect(() => {
+    const saved = localStorage.getItem("siki_user");
+    if (saved) {
+      try {
+        setUser(JSON.parse(saved));
+      } catch {
+        // ignore invalid json
+      }
+    }
+    setAuthChecked(true);
     loadAll();
   }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem("siki_user");
+    localStorage.removeItem("siki_token");
+    setUser(null);
+  };
+
+  if (!authChecked) return null;
+  if (!user) return <AuthGate onSuccess={(u) => setUser(u)} />;
 
   const toggleTheme = () => {
     setDarkMode((prev) => {
@@ -145,9 +166,14 @@ export default function HomePage() {
             ))}
           </nav>
         </div>
-        <button onClick={toggleTheme} className="w-full px-3 py-2 rounded-lg text-xs border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/40">
-          {sidebarOpen ? (darkMode ? "Light Mode" : "Dark Mode") : darkMode ? "☀" : "🌙"}
-        </button>
+        <div className="space-y-2">
+          <button onClick={toggleTheme} className="w-full px-3 py-2 rounded-lg text-xs border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/40">
+            {sidebarOpen ? (darkMode ? "Light Mode" : "Dark Mode") : darkMode ? "☀" : "🌙"}
+          </button>
+          <button onClick={handleLogout} className="w-full px-3 py-2 rounded-lg text-xs text-roseBrand-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/40">
+            {sidebarOpen ? `Logout (${user.username})` : "⏻"}
+          </button>
+        </div>
       </aside>
 
       <main className="flex-1 p-6 md:p-8 space-y-6">

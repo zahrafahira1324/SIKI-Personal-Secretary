@@ -1,3 +1,6 @@
+import hashlib
+import os
+import secrets
 from datetime import date
 from typing import Optional
 from uuid import UUID
@@ -103,6 +106,69 @@ def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = 
         return {"items": search_records(db, q, project_id, include_sensitive)}
 
 
+def _hash_password(password: str, salt: Optional[str] = None) -> str:
+    s = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 100_000)
+    return f"{s}${dk.hex()}"
+
+
+def _verify_password(password: str, stored: str) -> bool:
+    try:
+        s, _ = stored.split("$", 1)
+        return secrets.compare_digest(_hash_password(password, s), stored)
+    except ValueError:
+        return False
+
+
+class RegisterRequest(BaseModel):
+    username: str
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/v1/auth/register", status_code=201)
+def register(payload: RegisterRequest):
+    if len(payload.password) < 6:
+        raise HTTPException(status_code=400, detail="Password minimal 6 karakter")
+    pw_hash = _hash_password(payload.password)
+    with SessionLocal() as db:
+        existing = db.execute(
+            text("SELECT id FROM users WHERE username = :u OR email = :e"),
+            {"u": payload.username, "e": payload.email},
+        ).first()
+        if existing:
+            raise HTTPException(status_code=409, detail="Username atau email sudah terdaftar")
+        row = db.execute(
+            text(
+                "INSERT INTO users (username, email, password_hash) "
+                "VALUES (:u, :e, :p) RETURNING id, username, email, created_at"
+            ),
+            {"u": payload.username, "e": payload.email, "p": pw_hash},
+        ).mappings().first()
+        db.commit()
+        return {"user": dict(row), "token": secrets.token_urlsafe(32)}
+
+
+@app.post("/api/v1/auth/login")
+def login(payload: LoginRequest):
+    with SessionLocal() as db:
+        row = db.execute(
+            text("SELECT id, username, email, password_hash FROM users WHERE username = :u OR email = :u"),
+            {"u": payload.username},
+        ).mappings().first()
+        if not row or not _verify_password(payload.password, row["password_hash"]):
+            raise HTTPException(status_code=401, detail="Username atau password salah")
+        return {
+            "user": {"id": str(row["id"]), "username": row["username"], "email": row["email"]},
+            "token": secrets.token_urlsafe(32),
+        }
+
+
 class LinkedInDraftRequest(BaseModel):
     project_id: UUID
     title: str
@@ -131,6 +197,69 @@ def list_linkedin_drafts(project_id: Optional[UUID] = None):
 def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
     with SessionLocal() as db:
         return {"items": search_records(db, q, project_id, include_sensitive)}
+
+
+def _hash_password(password: str, salt: Optional[str] = None) -> str:
+    s = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 100_000)
+    return f"{s}${dk.hex()}"
+
+
+def _verify_password(password: str, stored: str) -> bool:
+    try:
+        s, _ = stored.split("$", 1)
+        return secrets.compare_digest(_hash_password(password, s), stored)
+    except ValueError:
+        return False
+
+
+class RegisterRequest(BaseModel):
+    username: str
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/v1/auth/register", status_code=201)
+def register(payload: RegisterRequest):
+    if len(payload.password) < 6:
+        raise HTTPException(status_code=400, detail="Password minimal 6 karakter")
+    pw_hash = _hash_password(payload.password)
+    with SessionLocal() as db:
+        existing = db.execute(
+            text("SELECT id FROM users WHERE username = :u OR email = :e"),
+            {"u": payload.username, "e": payload.email},
+        ).first()
+        if existing:
+            raise HTTPException(status_code=409, detail="Username atau email sudah terdaftar")
+        row = db.execute(
+            text(
+                "INSERT INTO users (username, email, password_hash) "
+                "VALUES (:u, :e, :p) RETURNING id, username, email, created_at"
+            ),
+            {"u": payload.username, "e": payload.email, "p": pw_hash},
+        ).mappings().first()
+        db.commit()
+        return {"user": dict(row), "token": secrets.token_urlsafe(32)}
+
+
+@app.post("/api/v1/auth/login")
+def login(payload: LoginRequest):
+    with SessionLocal() as db:
+        row = db.execute(
+            text("SELECT id, username, email, password_hash FROM users WHERE username = :u OR email = :u"),
+            {"u": payload.username},
+        ).mappings().first()
+        if not row or not _verify_password(payload.password, row["password_hash"]):
+            raise HTTPException(status_code=401, detail="Username atau password salah")
+        return {
+            "user": {"id": str(row["id"]), "username": row["username"], "email": row["email"]},
+            "token": secrets.token_urlsafe(32),
+        }
 
 
 @app.get("/api/v1/records")
@@ -155,6 +284,69 @@ def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = 
         return {"items": search_records(db, q, project_id, include_sensitive)}
 
 
+def _hash_password(password: str, salt: Optional[str] = None) -> str:
+    s = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 100_000)
+    return f"{s}${dk.hex()}"
+
+
+def _verify_password(password: str, stored: str) -> bool:
+    try:
+        s, _ = stored.split("$", 1)
+        return secrets.compare_digest(_hash_password(password, s), stored)
+    except ValueError:
+        return False
+
+
+class RegisterRequest(BaseModel):
+    username: str
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/v1/auth/register", status_code=201)
+def register(payload: RegisterRequest):
+    if len(payload.password) < 6:
+        raise HTTPException(status_code=400, detail="Password minimal 6 karakter")
+    pw_hash = _hash_password(payload.password)
+    with SessionLocal() as db:
+        existing = db.execute(
+            text("SELECT id FROM users WHERE username = :u OR email = :e"),
+            {"u": payload.username, "e": payload.email},
+        ).first()
+        if existing:
+            raise HTTPException(status_code=409, detail="Username atau email sudah terdaftar")
+        row = db.execute(
+            text(
+                "INSERT INTO users (username, email, password_hash) "
+                "VALUES (:u, :e, :p) RETURNING id, username, email, created_at"
+            ),
+            {"u": payload.username, "e": payload.email, "p": pw_hash},
+        ).mappings().first()
+        db.commit()
+        return {"user": dict(row), "token": secrets.token_urlsafe(32)}
+
+
+@app.post("/api/v1/auth/login")
+def login(payload: LoginRequest):
+    with SessionLocal() as db:
+        row = db.execute(
+            text("SELECT id, username, email, password_hash FROM users WHERE username = :u OR email = :u"),
+            {"u": payload.username},
+        ).mappings().first()
+        if not row or not _verify_password(payload.password, row["password_hash"]):
+            raise HTTPException(status_code=401, detail="Username atau password salah")
+        return {
+            "user": {"id": str(row["id"]), "username": row["username"], "email": row["email"]},
+            "token": secrets.token_urlsafe(32),
+        }
+
+
 class LinkedInDraftRequest(BaseModel):
     project_id: UUID
     title: str
@@ -183,6 +375,69 @@ def list_linkedin_drafts(project_id: Optional[UUID] = None):
 def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
     with SessionLocal() as db:
         return {"items": search_records(db, q, project_id, include_sensitive)}
+
+
+def _hash_password(password: str, salt: Optional[str] = None) -> str:
+    s = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 100_000)
+    return f"{s}${dk.hex()}"
+
+
+def _verify_password(password: str, stored: str) -> bool:
+    try:
+        s, _ = stored.split("$", 1)
+        return secrets.compare_digest(_hash_password(password, s), stored)
+    except ValueError:
+        return False
+
+
+class RegisterRequest(BaseModel):
+    username: str
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/v1/auth/register", status_code=201)
+def register(payload: RegisterRequest):
+    if len(payload.password) < 6:
+        raise HTTPException(status_code=400, detail="Password minimal 6 karakter")
+    pw_hash = _hash_password(payload.password)
+    with SessionLocal() as db:
+        existing = db.execute(
+            text("SELECT id FROM users WHERE username = :u OR email = :e"),
+            {"u": payload.username, "e": payload.email},
+        ).first()
+        if existing:
+            raise HTTPException(status_code=409, detail="Username atau email sudah terdaftar")
+        row = db.execute(
+            text(
+                "INSERT INTO users (username, email, password_hash) "
+                "VALUES (:u, :e, :p) RETURNING id, username, email, created_at"
+            ),
+            {"u": payload.username, "e": payload.email, "p": pw_hash},
+        ).mappings().first()
+        db.commit()
+        return {"user": dict(row), "token": secrets.token_urlsafe(32)}
+
+
+@app.post("/api/v1/auth/login")
+def login(payload: LoginRequest):
+    with SessionLocal() as db:
+        row = db.execute(
+            text("SELECT id, username, email, password_hash FROM users WHERE username = :u OR email = :u"),
+            {"u": payload.username},
+        ).mappings().first()
+        if not row or not _verify_password(payload.password, row["password_hash"]):
+            raise HTTPException(status_code=401, detail="Username atau password salah")
+        return {
+            "user": {"id": str(row["id"]), "username": row["username"], "email": row["email"]},
+            "token": secrets.token_urlsafe(32),
+        }
 
 
 @app.post("/api/v1/records", status_code=201)
@@ -230,6 +485,69 @@ def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = 
         return {"items": search_records(db, q, project_id, include_sensitive)}
 
 
+def _hash_password(password: str, salt: Optional[str] = None) -> str:
+    s = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 100_000)
+    return f"{s}${dk.hex()}"
+
+
+def _verify_password(password: str, stored: str) -> bool:
+    try:
+        s, _ = stored.split("$", 1)
+        return secrets.compare_digest(_hash_password(password, s), stored)
+    except ValueError:
+        return False
+
+
+class RegisterRequest(BaseModel):
+    username: str
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/v1/auth/register", status_code=201)
+def register(payload: RegisterRequest):
+    if len(payload.password) < 6:
+        raise HTTPException(status_code=400, detail="Password minimal 6 karakter")
+    pw_hash = _hash_password(payload.password)
+    with SessionLocal() as db:
+        existing = db.execute(
+            text("SELECT id FROM users WHERE username = :u OR email = :e"),
+            {"u": payload.username, "e": payload.email},
+        ).first()
+        if existing:
+            raise HTTPException(status_code=409, detail="Username atau email sudah terdaftar")
+        row = db.execute(
+            text(
+                "INSERT INTO users (username, email, password_hash) "
+                "VALUES (:u, :e, :p) RETURNING id, username, email, created_at"
+            ),
+            {"u": payload.username, "e": payload.email, "p": pw_hash},
+        ).mappings().first()
+        db.commit()
+        return {"user": dict(row), "token": secrets.token_urlsafe(32)}
+
+
+@app.post("/api/v1/auth/login")
+def login(payload: LoginRequest):
+    with SessionLocal() as db:
+        row = db.execute(
+            text("SELECT id, username, email, password_hash FROM users WHERE username = :u OR email = :u"),
+            {"u": payload.username},
+        ).mappings().first()
+        if not row or not _verify_password(payload.password, row["password_hash"]):
+            raise HTTPException(status_code=401, detail="Username atau password salah")
+        return {
+            "user": {"id": str(row["id"]), "username": row["username"], "email": row["email"]},
+            "token": secrets.token_urlsafe(32),
+        }
+
+
 class LinkedInDraftRequest(BaseModel):
     project_id: UUID
     title: str
@@ -258,3 +576,66 @@ def list_linkedin_drafts(project_id: Optional[UUID] = None):
 def search(q: str, project_id: Optional[UUID] = None, include_sensitive: bool = False):
     with SessionLocal() as db:
         return {"items": search_records(db, q, project_id, include_sensitive)}
+
+
+def _hash_password(password: str, salt: Optional[str] = None) -> str:
+    s = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 100_000)
+    return f"{s}${dk.hex()}"
+
+
+def _verify_password(password: str, stored: str) -> bool:
+    try:
+        s, _ = stored.split("$", 1)
+        return secrets.compare_digest(_hash_password(password, s), stored)
+    except ValueError:
+        return False
+
+
+class RegisterRequest(BaseModel):
+    username: str
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/v1/auth/register", status_code=201)
+def register(payload: RegisterRequest):
+    if len(payload.password) < 6:
+        raise HTTPException(status_code=400, detail="Password minimal 6 karakter")
+    pw_hash = _hash_password(payload.password)
+    with SessionLocal() as db:
+        existing = db.execute(
+            text("SELECT id FROM users WHERE username = :u OR email = :e"),
+            {"u": payload.username, "e": payload.email},
+        ).first()
+        if existing:
+            raise HTTPException(status_code=409, detail="Username atau email sudah terdaftar")
+        row = db.execute(
+            text(
+                "INSERT INTO users (username, email, password_hash) "
+                "VALUES (:u, :e, :p) RETURNING id, username, email, created_at"
+            ),
+            {"u": payload.username, "e": payload.email, "p": pw_hash},
+        ).mappings().first()
+        db.commit()
+        return {"user": dict(row), "token": secrets.token_urlsafe(32)}
+
+
+@app.post("/api/v1/auth/login")
+def login(payload: LoginRequest):
+    with SessionLocal() as db:
+        row = db.execute(
+            text("SELECT id, username, email, password_hash FROM users WHERE username = :u OR email = :u"),
+            {"u": payload.username},
+        ).mappings().first()
+        if not row or not _verify_password(payload.password, row["password_hash"]):
+            raise HTTPException(status_code=401, detail="Username atau password salah")
+        return {
+            "user": {"id": str(row["id"]), "username": row["username"], "email": row["email"]},
+            "token": secrets.token_urlsafe(32),
+        }
