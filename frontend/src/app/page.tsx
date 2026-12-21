@@ -5,10 +5,11 @@ import gsap from "gsap";
 import AuthGate, { AuthUser } from "@/components/AuthGate";
 import CommandPalette from "@/components/CommandPalette";
 import MarkdownView from "@/components/MarkdownView";
+import MdVisualizer from "@/components/MdVisualizer";
 import SikiMascot, { DEFAULT_MASCOT_PREFS, MascotPrefs } from "@/components/SikiMascot";
 
 const API_BASE = "";
-const NAV_ITEMS = ["Dashboard", "Workspace", "Projects", "Knowledge", "Issues", "LinkedIn"];
+const NAV_ITEMS = ["Dashboard", "Workspace", "Board", "Visualizer", "Projects", "Knowledge", "Issues", "LinkedIn"];
 
 type ContextLink = { label: string; url: string };
 type Project = {
@@ -111,8 +112,11 @@ export default function HomePage() {
   const [showCustomizer, setShowCustomizer] = useState(false);
   const cursorGlowRef = useRef<HTMLDivElement>(null);
 
-  // Expanded markdown reader state
+  // Expanded markdown reader & view toggle state
   const [expandedRecordId, setExpandedRecordId] = useState<string | null>(null);
+  const [workspaceView, setWorkspaceView] = useState<"timeline" | "table">("table");
+  const [filterProjectId, setFilterProjectId] = useState("");
+  const [filterCategory, setFilterCategory] = useState("");
 
   // Form states
   const [projSlug, setProjSlug] = useState("");
@@ -405,8 +409,14 @@ export default function HomePage() {
       </span>
     );
 
-  const filteredRecords = records.filter((r) => activeNav !== "Issues" || r.category === "issue");
+  const filteredRecords = records.filter((r) => {
+    if (activeNav === "Issues" && r.category !== "issue") return false;
+    if (filterProjectId && r.project_id !== filterProjectId) return false;
+    if (filterCategory && r.category !== filterCategory) return false;
+    return true;
+  });
   const groupedRecords = groupRecordsByWibDay(filteredRecords);
+  const projectNameById = (id: string) => projects.find((p) => p.id === id)?.name || "-";
 
   return (
     <div className="relative min-h-screen flex overflow-hidden bg-[#f8fafc] dark:bg-[#0d0e14] text-slate-900 dark:text-slate-100 transition-colors duration-200">
@@ -664,10 +674,10 @@ export default function HomePage() {
 
             <div className="flex flex-wrap justify-center gap-2">
               {[
+                { label: "📄 Drop .md Visualizer", nav: "Visualizer" },
+                { label: "🗂️ Visual Board", nav: "Board" },
                 { label: "+ New Record", nav: "Workspace" },
-                { label: "+ New Project", nav: "Projects" },
                 { label: "📋 Standup Report", nav: "Knowledge" },
-                { label: "LinkedIn Draft", nav: "LinkedIn" },
               ].map((chip) => (
                 <button
                   key={chip.label}
@@ -779,6 +789,83 @@ export default function HomePage() {
           </div>
         )}
 
+        {activeNav === "Visualizer" && (
+          <MdVisualizer
+            projects={projects.map((p) => ({ id: p.id, name: p.name }))}
+            onSaveToWorkspace={async (projectId, title, contentMd) => {
+              const res = await fetch(`${API_BASE}/api/v1/records`, {
+                method: "POST",
+                headers: authHeaders({ "Content-Type": "application/json" }),
+                body: JSON.stringify({
+                  project_id: projectId,
+                  category: "analysis",
+                  title,
+                  content_md: contentMd,
+                }),
+              });
+              if (!res.ok) return notify("err", "Gagal menyimpan ke Workspace");
+              notify("ok", `"${title}" disimpan ke Workspace!`);
+              loadAll();
+            }}
+          />
+        )}
+
+        {activeNav === "Board" && (
+          <div className="grid gap-4 md:grid-cols-3">
+            {[
+              {
+                title: "Issue / Kendala",
+                accent: "text-rose-500",
+                items: records.filter((r) => r.category === "issue"),
+              },
+              {
+                title: "Pending / Rencana",
+                accent: "text-amber-500",
+                items: records.filter((r) => ["pending", "proposal", "requirement", "analysis"].includes(r.category)),
+              },
+              {
+                title: "Selesai",
+                accent: "text-emerald-500",
+                items: records.filter((r) => ["implementation", "test", "decision", "summary"].includes(r.category)),
+              },
+            ].map((col) => (
+              <div
+                key={col.title}
+                className="rounded-2xl bg-white/70 dark:bg-[#151722]/80 border border-slate-200/80 dark:border-slate-800 p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className={`text-xs font-bold uppercase tracking-wider ${col.accent}`}>{col.title}</h3>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    {col.items.length}
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {col.items.length === 0 ? (
+                    <p className="text-xs text-slate-400 py-4 text-center">Kosong</p>
+                  ) : (
+                    col.items.map((r) => (
+                      <div
+                        key={r.id}
+                        onClick={() => {
+                          setActiveNav("Workspace");
+                          setExpandedRecordId(r.id);
+                        }}
+                        className="cursor-pointer p-3 rounded-xl bg-white dark:bg-[#11131d] border border-slate-200/70 dark:border-slate-800 hover:border-pink-400 transition space-y-1.5"
+                      >
+                        <p className="text-sm font-medium leading-snug">{r.title}</p>
+                        <div className="flex items-center justify-between text-[11px] text-slate-400">
+                          <span>{projectNameById(r.project_id)}</span>
+                          {renderSourceBadge(r.actor_type)}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
         {(activeNav === "Workspace" || activeNav === "Issues") && (
           <div className="space-y-6">
             <form onSubmit={handleCreateRecord} className="space-y-3 p-5 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800">
@@ -802,7 +889,110 @@ export default function HomePage() {
               </button>
             </form>
 
-            {/* WIB Timeline Grouped Records */}
+            {/* Toolbar: Filter & Timeline/Table Toggle */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                <select value={filterProjectId} onChange={(e) => setFilterProjectId(e.target.value)} className={`text-xs ${inputClass}`}>
+                  <option value="">All Projects</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+                {activeNav === "Workspace" && (
+                  <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)} className={`text-xs ${inputClass}`}>
+                    <option value="">All Categories</option>
+                    {["requirement", "correction", "analysis", "proposal", "decision", "implementation", "test", "issue", "pending", "summary"].map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#151722] p-0.5 text-xs">
+                <button
+                  onClick={() => setWorkspaceView("table")}
+                  className={`px-3 py-1 rounded-lg font-medium transition ${
+                    workspaceView === "table" ? "bg-gradient-to-r from-pink-500 to-sky-500 text-white" : "text-slate-500"
+                  }`}
+                >
+                  📊 Table
+                </button>
+                <button
+                  onClick={() => setWorkspaceView("timeline")}
+                  className={`px-3 py-1 rounded-lg font-medium transition ${
+                    workspaceView === "timeline" ? "bg-gradient-to-r from-pink-500 to-sky-500 text-white" : "text-slate-500"
+                  }`}
+                >
+                  ⏰ Timeline
+                </button>
+              </div>
+            </div>
+
+            {workspaceView === "table" ? (
+              <div className="overflow-x-auto rounded-2xl bg-white/85 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-gradient-to-r from-pink-50 to-sky-50 dark:from-pink-950/30 dark:to-sky-950/30 text-xs text-slate-600 dark:text-slate-300">
+                    <tr>
+                      <th className="px-4 py-3 font-semibold">Waktu (WIB)</th>
+                      <th className="px-4 py-3 font-semibold">Project</th>
+                      <th className="px-4 py-3 font-semibold">Kategori</th>
+                      <th className="px-4 py-3 font-semibold">Judul</th>
+                      <th className="px-4 py-3 font-semibold">Sumber</th>
+                      <th className="px-4 py-3 font-semibold text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                    {filteredRecords.map((r) => {
+                      const isOpen = expandedRecordId === r.id;
+                      return (
+                        <>
+                          <tr key={r.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                            <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">{formatWibTime(r.occurred_at)}</td>
+                            <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">{projectNameById(r.project_id)}</td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className="text-xs font-semibold text-pink-500 dark:text-sky-400">{r.category}</span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <button onClick={() => setExpandedRecordId(isOpen ? null : r.id)} className="text-left font-medium hover:underline">
+                                {r.title}
+                              </button>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">{renderSourceBadge(r.actor_type)}</td>
+                            <td className="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                              <button onClick={() => startEditRecord(r)} className="text-xs px-2 py-1 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40">
+                                Edit
+                              </button>
+                              <button onClick={() => handleDeleteRecord(r.id)} className="text-xs px-2 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
+                                Delete
+                              </button>
+                            </td>
+                          </tr>
+                          {isOpen && (
+                            <tr key={`${r.id}-exp`} className="bg-slate-50/60 dark:bg-[#11131d]">
+                              <td colSpan={6} className="px-5 py-4">
+                                <MarkdownView content={r.content_md || "_Tidak ada detail Markdown._"} />
+                              </td>
+                            </tr>
+                          )}
+                          {editingRecordId === r.id && (
+                            <tr key={`${r.id}-edit`} className="bg-slate-50/60 dark:bg-[#11131d]">
+                              <td colSpan={6} className="px-5 py-4 space-y-2">
+                                <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className={`w-full ${inputClass}`} />
+                                <textarea value={editContent} onChange={(e) => setEditContent(e.target.value)} rows={5} className={`w-full ${inputClass}`} />
+                                <div className="flex gap-2">
+                                  <button onClick={() => handleUpdateRecord(r.id)} className="px-3 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 text-white text-xs">Save</button>
+                                  <button onClick={() => setEditingRecordId(null)} className="px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">Cancel</button>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+            /* WIB Timeline Grouped Records */
             <div className="space-y-5">
               {groupedRecords.map(([dateKey, items]) => (
                 <div key={dateKey} className="space-y-2">
@@ -858,6 +1048,7 @@ export default function HomePage() {
                 </div>
               ))}
             </div>
+            )}
           </div>
         )}
 

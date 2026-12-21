@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.5.0] - 2026-12-21
+### Added
+- **Drag & Drop `.md` Visualizer** (`frontend/src/components/MdVisualizer.tsx`): Drop any `.md` file to automatically render a visual flow map, summary pills, checklist progress bar, tables, and save directly to Workspace.
+- **Enhanced `MarkdownView`** (`frontend/src/components/MarkdownView.tsx`): Added Markdown table rendering, automatic `A -> B -> C` flowchart strips, fenced code blocks, and checklists.
+- **Workspace Table View & Filters**: Added clean `Table / Timeline` toggle (`Waktu WIB | Project | Kategori | Judul | Sumber | Aksi`) with Project & Category filters.
+- **3-Column Visual Board**: Added `Board` menu (`Issue / Kendala`, `Pending / Rencana`, `Selesai`).
+
 ## [9.4.0] - 2026-12-21
 ### Added
 - **Rich Markdown Reader** (`frontend/src/components/MarkdownView.tsx`): Expandable formatted Markdown view in Dashboard, Workspace, Issues, and Knowledge.
