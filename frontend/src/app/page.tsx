@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import AuthGate, { AuthUser } from "@/components/AuthGate";
+import CommandPalette from "@/components/CommandPalette";
 import SikiMascot, { DEFAULT_MASCOT_PREFS, MascotPrefs } from "@/components/SikiMascot";
 
 const API_BASE = "";
@@ -18,6 +19,7 @@ export default function HomePage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [activeNav, setActiveNav] = useState("Dashboard");
   const [health, setHealth] = useState<string>("checking...");
@@ -113,6 +115,19 @@ export default function HomePage() {
     localStorage.removeItem("siki_token");
     setUser(null);
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setCmdOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   if (!authChecked) return null;
   if (!user) return <AuthGate onSuccess={(u) => setUser(u)} />;
@@ -329,6 +344,12 @@ export default function HomePage() {
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setCmdOpen(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-300 hover:border-pink-400"
+            >
+              <span>⌘</span> Quick Jump <kbd className="text-[10px] opacity-70">Ctrl+K</kbd>
+            </button>
             <button
               onClick={toggleTheme}
               className="md:hidden text-xs px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-800"
@@ -671,6 +692,22 @@ export default function HomePage() {
           </div>
         )}
       </main>
+
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        actions={[
+          ...NAV_ITEMS.map((item) => ({
+            id: `nav-${item}`,
+            label: `Go to ${item}`,
+            hint: "Navigation",
+            run: () => setActiveNav(item),
+          })),
+          { id: "toggle-theme", label: darkMode ? "Switch to Light Mode" : "Switch to Dark Mode", hint: "Theme", run: toggleTheme },
+          { id: "refresh", label: "Refresh SIKI Data", hint: "Sync", run: loadAll },
+          { id: "customize", label: `Customize ${mascotPrefs.name}`, hint: "Mascot", run: () => { setActiveNav("Dashboard"); setShowCustomizer(true); } },
+        ]}
+      />
     </div>
   );
 }

@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.3.0] - 2026-12-21
+### Added
+- Added `Ctrl + K` / `Cmd + K` Command Palette (`frontend/src/components/CommandPalette.tsx`) for instant navigation, theme toggle, data refresh, and mascot customizer.
+
 ## [9.2.0] - 2026-12-21
 ### Added
 - Added `PUT /api/v1/records/{record_id}` endpoint and `content_md` in `GET /api/v1/records`.
