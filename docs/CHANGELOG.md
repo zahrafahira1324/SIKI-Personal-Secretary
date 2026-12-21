@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.6.1] - 2026-12-21
+### Added
+- Upgraded Travel Itinerary Planner (`ItineraryView.tsx`): inline Edit, activity categories (`transport`/`hotel`/`food`/`wisata`/`shopping`/`other`), Google Maps links, progress bar, per-trip **Packing List**, and one-click **Copy (WA)** export.
+
 ## [9.6.0] - 2026-12-21
 ### Added
 - **Travel Itinerary Planner** (`frontend/src/components/ItineraryView.tsx`): New `Itinerary` menu with `Flowchart` (Day 1 → Day 2 visual cards) and `Table` views, Rupiah budget estimator, done toggle, and trip filter.

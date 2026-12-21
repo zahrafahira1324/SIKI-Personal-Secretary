@@ -117,6 +117,7 @@ CREATE TABLE IF NOT EXISTS itineraries (
     time_slot VARCHAR(20) DEFAULT '',
     activity VARCHAR(300) NOT NULL,
     location VARCHAR(200) DEFAULT '',
+    category VARCHAR(40) NOT NULL DEFAULT 'wisata',
     notes TEXT DEFAULT '',
     budget NUMERIC(12, 2) DEFAULT 0,
     status VARCHAR(30) NOT NULL DEFAULT 'planned',

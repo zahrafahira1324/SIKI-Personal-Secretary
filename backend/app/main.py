@@ -492,6 +492,7 @@ class ItineraryCreate(BaseModel):
     time_slot: str = ""
     activity: str
     location: str = ""
+    category: str = "wisata"
     notes: str = ""
     budget: float = 0
 
@@ -502,6 +503,7 @@ class ItineraryUpdate(BaseModel):
     time_slot: Optional[str] = None
     activity: Optional[str] = None
     location: Optional[str] = None
+    category: Optional[str] = None
     notes: Optional[str] = None
     budget: Optional[float] = None
 
@@ -509,7 +511,7 @@ class ItineraryUpdate(BaseModel):
 @app.get("/api/v1/itinerary")
 def list_itinerary(trip_name: Optional[str] = None):
     query = (
-        "SELECT id, trip_name, day_number, time_slot, activity, location, notes, budget, status, created_at "
+        "SELECT id, trip_name, day_number, time_slot, activity, location, category, notes, budget, status, created_at "
         "FROM itineraries WHERE 1=1"
     )
     params = {}
@@ -532,9 +534,9 @@ def create_itinerary_item(payload: ItineraryCreate):
     with SessionLocal() as db:
         row = db.execute(
             text(
-                "INSERT INTO itineraries (trip_name, day_number, time_slot, activity, location, notes, budget) "
-                "VALUES (:trip_name, :day_number, :time_slot, :activity, :location, :notes, :budget) "
-                "RETURNING id, trip_name, day_number, time_slot, activity, location, notes, budget, status, created_at"
+                "INSERT INTO itineraries (trip_name, day_number, time_slot, activity, location, category, notes, budget) "
+                "VALUES (:trip_name, :day_number, :time_slot, :activity, :location, :category, :notes, :budget) "
+                "RETURNING id, trip_name, day_number, time_slot, activity, location, category, notes, budget, status, created_at"
             ),
             payload.model_dump(),
         ).mappings().first()
@@ -555,7 +557,7 @@ def update_itinerary_item(item_id: UUID, payload: ItineraryUpdate):
         row = db.execute(
             text(
                 f"UPDATE itineraries SET {set_clause} WHERE id = :id "
-                "RETURNING id, trip_name, day_number, time_slot, activity, location, notes, budget, status, created_at"
+                "RETURNING id, trip_name, day_number, time_slot, activity, location, category, notes, budget, status, created_at"
             ),
             updates,
         ).mappings().first()
