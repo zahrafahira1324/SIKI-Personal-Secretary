@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.7.1] - 2026-12-21
+### Added
+- Rich GSAP animations in `PetGameView.tsx`: flying food props into the mascot's mouth (`chomp` squash/stretch + sparkle burst), bouncing tennis ball with jumping mascot, spinning dance with floating music notes, floating heart bursts on petting, and night-mode dimmed room with `Zzz 🌙` while sleeping.
+
 ## [9.7.0] - 2026-12-21
 ### Added
 - **Pou-Style Pet Game & Cute Reminder Buddy** (`frontend/src/components/PetGameView.tsx`): New `Pet & Game` menu featuring Hunger/Happiness/Energy stats, Level & XP progression, feeding (`Stroberi`/`Boba Pink`/`Ramen`/`Cookie`), playing (`Elus`/`Main Bola`/`Joget`/`Tidur`), in-game Wardrobe, GSAP bounce reactions, and a **Reminder Buddy** that rewards `+20 XP & +15% Happiness` when reminders are checked off (plus automatic alerts for pending `issue` records).
