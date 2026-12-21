@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.2.0] - 2026-12-21
+### Added
+- Added `PUT /api/v1/records/{record_id}` endpoint and `content_md` in `GET /api/v1/records`.
+- Added inline **Edit Record** UI in Workspace/Issues and **📋 Copy** button for LinkedIn drafts.
+
 ## [9.1.2] - 2026-12-18
 ### Added
 - Expanded `mcp_server/server.py` with full SIKI Web capabilities (10 tools total: `siki_create_project`, `siki_list_records`, `siki_generate_daily_summary`, `siki_list_daily_summaries`, `siki_generate_linkedin_draft`, `siki_list_linkedin_drafts`, `siki_search`, plus existing `siki_health`, `siki_list_projects`, `siki_create_record`).

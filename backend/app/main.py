@@ -87,6 +87,31 @@ def create_project(payload: ProjectCreate, x_user_id: Optional[UUID] = Header(de
         return dict(row)
 
 
+class RecordUpdate(BaseModel):
+    category: Optional[str] = None
+    title: Optional[str] = None
+    content_md: Optional[str] = None
+    classification: Optional[str] = None
+
+
+@app.put("/api/v1/records/{record_id}")
+def update_record(record_id: UUID, payload: RecordUpdate):
+    updates = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if not updates:
+        raise HTTPException(status_code=400, detail="Tidak ada field yang diubah")
+    set_clause = ", ".join(f"{k} = :{k}" for k in updates)
+    updates["id"] = record_id
+    with SessionLocal() as db:
+        row = db.execute(
+            text(f"UPDATE records SET {set_clause}, updated_at = NOW() WHERE id = :id RETURNING id, project_id, category, title, content_md, classification, updated_at"),
+            updates,
+        ).mappings().first()
+        if not row:
+            raise HTTPException(status_code=404, detail="Record tidak ditemukan")
+        db.commit()
+        return dict(row)
+
+
 @app.delete("/api/v1/records/{record_id}")
 def delete_record(record_id: UUID):
     with SessionLocal() as db:
@@ -377,7 +402,7 @@ def login(payload: LoginRequest):
 
 @app.get("/api/v1/records")
 def list_records(project_id: Optional[UUID] = None, category: Optional[str] = None):
-    query = "SELECT id, project_id, category, title, status, classification, actor_type, occurred_at, recorded_at FROM records WHERE 1=1"
+    query = "SELECT id, project_id, category, title, content_md, status, classification, actor_type, occurred_at, recorded_at FROM records WHERE 1=1"
     params = {}
     if project_id:
         query += " AND project_id = :project_id"
@@ -646,6 +671,31 @@ def create_record(payload: RecordCreate):
             ),
             payload.model_dump(),
         ).mappings().first()
+        db.commit()
+        return dict(row)
+
+
+class RecordUpdate(BaseModel):
+    category: Optional[str] = None
+    title: Optional[str] = None
+    content_md: Optional[str] = None
+    classification: Optional[str] = None
+
+
+@app.put("/api/v1/records/{record_id}")
+def update_record(record_id: UUID, payload: RecordUpdate):
+    updates = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if not updates:
+        raise HTTPException(status_code=400, detail="Tidak ada field yang diubah")
+    set_clause = ", ".join(f"{k} = :{k}" for k in updates)
+    updates["id"] = record_id
+    with SessionLocal() as db:
+        row = db.execute(
+            text(f"UPDATE records SET {set_clause}, updated_at = NOW() WHERE id = :id RETURNING id, project_id, category, title, content_md, classification, updated_at"),
+            updates,
+        ).mappings().first()
+        if not row:
+            raise HTTPException(status_code=404, detail="Record tidak ditemukan")
         db.commit()
         return dict(row)
 

@@ -9,7 +9,7 @@ const API_BASE = "";
 const NAV_ITEMS = ["Dashboard", "Workspace", "Projects", "Knowledge", "Issues", "LinkedIn"];
 
 type Project = { id: string; slug: string; name: string; description?: string; status: string; classification: string };
-type RecordItem = { id: string; project_id: string; category: string; title: string; classification: string; occurred_at: string };
+type RecordItem = { id: string; project_id: string; category: string; title: string; content_md?: string; classification: string; occurred_at: string };
 type SummaryItem = { id: string; project_id: string; summary_date: string; content_md: string };
 type DraftItem = { id: string; project_id: string; title: string; draft_md: string; status: string };
 
@@ -40,6 +40,9 @@ export default function HomePage() {
   const [recCategory, setRecCategory] = useState("implementation");
   const [recTitle, setRecTitle] = useState("");
   const [recContent, setRecContent] = useState("");
+  const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
   const [draftTitle, setDraftTitle] = useState("");
 
   useEffect(() => {
@@ -180,6 +183,24 @@ export default function HomePage() {
   const handleDeleteRecord = async (id: string) => {
     await fetch(`${API_BASE}/api/v1/records/${id}`, { method: "DELETE", headers: authHeaders() });
     notify("ok", "Record dihapus");
+    loadAll();
+  };
+
+  const startEditRecord = (r: RecordItem) => {
+    setEditingRecordId(r.id);
+    setEditTitle(r.title);
+    setEditContent(r.content_md || "");
+  };
+
+  const handleUpdateRecord = async (id: string) => {
+    const res = await fetch(`${API_BASE}/api/v1/records/${id}`, {
+      method: "PUT",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ title: editTitle, content_md: editContent }),
+    });
+    if (!res.ok) return notify("err", "Gagal memperbarui record");
+    setEditingRecordId(null);
+    notify("ok", "Record diperbarui!");
     loadAll();
   };
 
@@ -570,14 +591,32 @@ export default function HomePage() {
               {records
                 .filter((r) => activeNav !== "Issues" || r.category === "issue")
                 .map((r) => (
-                  <div key={r.id} className="px-4 py-3 rounded-xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800 text-sm flex items-center justify-between gap-2">
-                    <div>
-                      <span className="font-semibold text-pink-500 dark:text-sky-400">[{r.category}]</span> {r.title}
-                      <span className="ml-2 text-xs text-slate-400">({r.classification})</span>
-                    </div>
-                    <button onClick={() => handleDeleteRecord(r.id)} className="text-xs px-2 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
-                      Delete
-                    </button>
+                  <div key={r.id} className="px-4 py-3 rounded-xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800 text-sm space-y-2">
+                    {editingRecordId === r.id ? (
+                      <div className="space-y-2">
+                        <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className={`w-full ${inputClass}`} />
+                        <textarea value={editContent} onChange={(e) => setEditContent(e.target.value)} rows={3} className={`w-full ${inputClass}`} />
+                        <div className="flex gap-2">
+                          <button onClick={() => handleUpdateRecord(r.id)} className="px-3 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 text-white text-xs">Save</button>
+                          <button onClick={() => setEditingRecordId(null)} className="px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">Cancel</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="font-semibold text-pink-500 dark:text-sky-400">[{r.category}]</span> {r.title}
+                          <span className="ml-2 text-xs text-slate-400">({r.classification})</span>
+                        </div>
+                        <div className="flex gap-1">
+                          <button onClick={() => startEditRecord(r)} className="text-xs px-2 py-1 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40">
+                            Edit
+                          </button>
+                          <button onClick={() => handleDeleteRecord(r.id)} className="text-xs px-2 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
             </div>
@@ -611,8 +650,19 @@ export default function HomePage() {
             <div className="space-y-2">
               {drafts.map((d) => (
                 <div key={d.id} className="p-4 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800">
-                  <div className="font-semibold text-pink-500 dark:text-sky-400">
-                    {d.title} <span className="text-xs text-slate-400">({d.status})</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-semibold text-pink-500 dark:text-sky-400">
+                      {d.title} <span className="text-xs text-slate-400">({d.status})</span>
+                    </div>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(d.draft_md);
+                        notify("ok", "Draft disalin ke clipboard!");
+                      }}
+                      className="text-xs px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-pink-400"
+                    >
+                      📋 Copy
+                    </button>
                   </div>
                   <pre className="text-xs whitespace-pre-wrap mt-2 text-slate-700 dark:text-slate-300">{d.draft_md}</pre>
                 </div>
