@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.6.0] - 2026-12-21
+### Added
+- **Travel Itinerary Planner** (`frontend/src/components/ItineraryView.tsx`): New `Itinerary` menu with `Flowchart` (Day 1 → Day 2 visual cards) and `Table` views, Rupiah budget estimator, done toggle, and trip filter.
+- Added `itineraries` table (`db/init/001_schema.sql`) and CRUD endpoints (`GET/POST/PUT/DELETE /api/v1/itinerary`).
+
 ## [9.5.0] - 2026-12-21
 ### Added
 - **Drag & Drop `.md` Visualizer** (`frontend/src/components/MdVisualizer.tsx`): Drop any `.md` file to automatically render a visual flow map, summary pills, checklist progress bar, tables, and save directly to Workspace.

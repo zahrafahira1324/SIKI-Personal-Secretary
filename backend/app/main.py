@@ -483,3 +483,95 @@ def login(payload: LoginRequest):
             "user": {"id": str(row["id"]), "username": row["username"], "email": row["email"]},
             "token": secrets.token_urlsafe(32),
         }
+
+
+# ---------------- Travel Itinerary ----------------
+class ItineraryCreate(BaseModel):
+    trip_name: str
+    day_number: int = 1
+    time_slot: str = ""
+    activity: str
+    location: str = ""
+    notes: str = ""
+    budget: float = 0
+
+
+class ItineraryUpdate(BaseModel):
+    status: Optional[str] = None
+    day_number: Optional[int] = None
+    time_slot: Optional[str] = None
+    activity: Optional[str] = None
+    location: Optional[str] = None
+    notes: Optional[str] = None
+    budget: Optional[float] = None
+
+
+@app.get("/api/v1/itinerary")
+def list_itinerary(trip_name: Optional[str] = None):
+    query = (
+        "SELECT id, trip_name, day_number, time_slot, activity, location, notes, budget, status, created_at "
+        "FROM itineraries WHERE 1=1"
+    )
+    params = {}
+    if trip_name:
+        query += " AND trip_name = :trip_name"
+        params["trip_name"] = trip_name
+    query += " ORDER BY trip_name ASC, day_number ASC, time_slot ASC, created_at ASC"
+    with SessionLocal() as db:
+        rows = db.execute(text(query), params).mappings().all()
+        items = []
+        for r in rows:
+            d = dict(r)
+            d["budget"] = float(d["budget"] or 0)
+            items.append(d)
+        return {"items": items}
+
+
+@app.post("/api/v1/itinerary", status_code=201)
+def create_itinerary_item(payload: ItineraryCreate):
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                "INSERT INTO itineraries (trip_name, day_number, time_slot, activity, location, notes, budget) "
+                "VALUES (:trip_name, :day_number, :time_slot, :activity, :location, :notes, :budget) "
+                "RETURNING id, trip_name, day_number, time_slot, activity, location, notes, budget, status, created_at"
+            ),
+            payload.model_dump(),
+        ).mappings().first()
+        db.commit()
+        d = dict(row)
+        d["budget"] = float(d["budget"] or 0)
+        return d
+
+
+@app.put("/api/v1/itinerary/{item_id}")
+def update_itinerary_item(item_id: UUID, payload: ItineraryUpdate):
+    updates = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if not updates:
+        raise HTTPException(status_code=400, detail="Tidak ada field yang diubah")
+    set_clause = ", ".join(f"{k} = :{k}" for k in updates)
+    updates["id"] = item_id
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                f"UPDATE itineraries SET {set_clause} WHERE id = :id "
+                "RETURNING id, trip_name, day_number, time_slot, activity, location, notes, budget, status, created_at"
+            ),
+            updates,
+        ).mappings().first()
+        if not row:
+            raise HTTPException(status_code=404, detail="Item itinerary tidak ditemukan")
+        db.commit()
+        d = dict(row)
+        d["budget"] = float(d["budget"] or 0)
+        return d
+
+
+@app.delete("/api/v1/itinerary/{item_id}")
+def delete_itinerary_item(item_id: UUID):
+    with SessionLocal() as db:
+        res = db.execute(text("DELETE FROM itineraries WHERE id = :id RETURNING id"), {"id": item_id}).first()
+        if not res:
+            raise HTTPException(status_code=404, detail="Item itinerary tidak ditemukan")
+        db.commit()
+        return {"deleted": str(item_id)}

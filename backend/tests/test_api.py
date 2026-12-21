@@ -51,3 +51,9 @@ def test_smart_chat():
     r = client.post("/api/v1/chat", json={"message": "workflow n8n", "mascot_name": "Siki", "personality": "Genius"})
     assert r.status_code == 200
     assert "reply" in r.json()
+
+
+def test_list_itinerary():
+    r = client.get("/api/v1/itinerary")
+    assert r.status_code == 200
+    assert "items" in r.json()

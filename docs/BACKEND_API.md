@@ -36,3 +36,7 @@ $env:PYTHONPATH = "backend"
 | `POST` | `/api/v1/chat` | Smart Mascot Chatbot (returns `content_md` snippets + WIB time) |
 | `POST` | `/api/v1/auth/register` | Register a new user |
 | `POST` | `/api/v1/auth/login` | Login user |
+| `GET` | `/api/v1/itinerary` | List travel itinerary items (filter: `trip_name`) |
+| `POST` | `/api/v1/itinerary` | Add travel itinerary item |
+| `PUT` | `/api/v1/itinerary/{item_id}` | Update itinerary item / toggle `done` |
+| `DELETE` | `/api/v1/itinerary/{item_id}` | Delete itinerary item |

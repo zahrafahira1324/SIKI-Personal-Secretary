@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import AuthGate, { AuthUser } from "@/components/AuthGate";
 import CommandPalette from "@/components/CommandPalette";
+import ItineraryView from "@/components/ItineraryView";
 import MarkdownView from "@/components/MarkdownView";
 import MdVisualizer from "@/components/MdVisualizer";
 import SikiMascot, { DEFAULT_MASCOT_PREFS, MascotPrefs } from "@/components/SikiMascot";
 
 const API_BASE = "";
-const NAV_ITEMS = ["Dashboard", "Workspace", "Board", "Visualizer", "Projects", "Knowledge", "Issues", "LinkedIn"];
+const NAV_ITEMS = ["Dashboard", "Workspace", "Board", "Visualizer", "Itinerary", "Projects", "Knowledge", "Issues", "LinkedIn"];
 
 type ContextLink = { label: string; url: string };
 type Project = {
@@ -675,8 +676,8 @@ export default function HomePage() {
             <div className="flex flex-wrap justify-center gap-2">
               {[
                 { label: "📄 Drop .md Visualizer", nav: "Visualizer" },
+                { label: "✈️ Itinerary Liburan", nav: "Itinerary" },
                 { label: "🗂️ Visual Board", nav: "Board" },
-                { label: "+ New Record", nav: "Workspace" },
                 { label: "📋 Standup Report", nav: "Knowledge" },
               ].map((chip) => (
                 <button
@@ -788,6 +789,8 @@ export default function HomePage() {
             </div>
           </div>
         )}
+
+        {activeNav === "Itinerary" && <ItineraryView notify={notify} />}
 
         {activeNav === "Visualizer" && (
           <MdVisualizer

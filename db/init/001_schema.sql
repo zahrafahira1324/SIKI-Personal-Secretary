@@ -109,3 +109,16 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS itineraries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    trip_name VARCHAR(200) NOT NULL,
+    day_number INT NOT NULL DEFAULT 1,
+    time_slot VARCHAR(20) DEFAULT '',
+    activity VARCHAR(300) NOT NULL,
+    location VARCHAR(200) DEFAULT '',
+    notes TEXT DEFAULT '',
+    budget NUMERIC(12, 2) DEFAULT 0,
+    status VARCHAR(30) NOT NULL DEFAULT 'planned',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
