@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS projects (
     description TEXT,
     status VARCHAR(50) NOT NULL DEFAULT 'active',
     classification VARCHAR(30) NOT NULL DEFAULT 'internal',
+    owner_id UUID,
+    context_links JSONB NOT NULL DEFAULT '[]'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

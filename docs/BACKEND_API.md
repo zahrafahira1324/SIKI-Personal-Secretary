@@ -19,7 +19,20 @@ $env:PYTHONPATH = "backend"
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | `GET` | `/health` | Health check & PostgreSQL connection status |
-| `GET` | `/api/v1/projects` | List all projects |
-| `POST` | `/api/v1/projects` | Create a new project (`slug`, `name`, `description`, `classification`) |
-| `GET` | `/api/v1/records` | List records (optional filters: `project_id`, `category`) |
-| `POST` | `/api/v1/records` | Create a new record (`project_id`, `category`, `title`, `content_md`, `classification`, `actor_type`) |
+| `GET` | `/api/v1/projects` | List all projects (includes `context_links`) |
+| `POST` | `/api/v1/projects` | Create a new project (`slug`, `name`, `description`, `classification`, `context_links`) |
+| `PUT` | `/api/v1/projects/{project_id}/links` | Update quick links (Strata / n8n / GitHub / Staging) |
+| `DELETE` | `/api/v1/projects/{project_id}` | Delete a project |
+| `GET` | `/api/v1/records` | List records (includes `content_md`, `actor_type`; filters: `project_id`, `category`) |
+| `POST` | `/api/v1/records` | Create a new record |
+| `PUT` | `/api/v1/records/{record_id}` | Update a record |
+| `DELETE` | `/api/v1/records/{record_id}` | Delete a record |
+| `POST` | `/api/v1/knowledge/standup` | Generate copy-ready Daily Standup / Update report (WIB) |
+| `POST` | `/api/v1/knowledge/daily-summary` | Generate Daily Summary |
+| `GET` | `/api/v1/knowledge/daily-summary` | List Daily Summaries |
+| `POST` | `/api/v1/linkedin/drafts` | Generate draft-only LinkedIn post (`DEC-004`) |
+| `GET` | `/api/v1/linkedin/drafts` | List LinkedIn drafts |
+| `GET` | `/api/v1/search` | Search records (`title` & `content_md`) |
+| `POST` | `/api/v1/chat` | Smart Mascot Chatbot (returns `content_md` snippets + WIB time) |
+| `POST` | `/api/v1/auth/register` | Register a new user |
+| `POST` | `/api/v1/auth/login` | Login user |

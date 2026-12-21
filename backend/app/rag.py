@@ -11,9 +11,9 @@ def search_records(
     project_id: Optional[UUID] = None,
     include_sensitive: bool = False,
 ) -> list[dict]:
-    """Local-first keyword/context search over SIKI records."""
+    """Local-first keyword/context search over SIKI records (title & content_md)."""
     sql = (
-        "SELECT id, project_id, category, title, classification, occurred_at "
+        "SELECT id, project_id, category, title, content_md, classification, actor_type, occurred_at "
         "FROM records WHERE (title ILIKE :pattern OR content_md ILIKE :pattern)"
     )
     params: dict = {"pattern": f"%{q}%"}

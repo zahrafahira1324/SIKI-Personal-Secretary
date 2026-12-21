@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.4.0] - 2026-12-21
+### Added
+- **Rich Markdown Reader** (`frontend/src/components/MarkdownView.tsx`): Expandable formatted Markdown view in Dashboard, Workspace, Issues, and Knowledge.
+- **Project Context Quick Links**: Added `context_links` JSONB column on `projects`, `PUT /api/v1/projects/{project_id}/links`, and inline link manager UI (Strata / n8n / GitHub / Staging).
+- **WIB (UTC+7) Timeline & Source Badges**: Records grouped by WIB day (`Hari Ini`, `Kemarin`, date) with `HH:mm WIB` and `🤖 MCP` vs `👤 Manual` badges.
+- **Daily Standup / Update Generator**: Added `POST /api/v1/knowledge/standup` and one-click copy UI in Knowledge menu.
+- **Smart Mascot Chatbot**: Upgraded `POST /api/v1/chat` and `backend/app/rag.py` to return matching `content_md` snippets, keyword fallback, and WIB timestamps.
+### Fixed
+- Cleaned duplicated route definitions in `backend/app/main.py` (code hardening).
+
 ## [9.3.0] - 2026-12-21
 ### Added
 - Added `Ctrl + K` / `Cmd + K` Command Palette (`frontend/src/components/CommandPalette.tsx`) for instant navigation, theme toggle, data refresh, and mascot customizer.

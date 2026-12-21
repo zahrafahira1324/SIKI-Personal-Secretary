@@ -39,3 +39,15 @@ def test_search():
     r = client.get("/api/v1/search?q=SIKI")
     assert r.status_code == 200
     assert "items" in r.json()
+
+
+def test_standup_report():
+    r = client.post("/api/v1/knowledge/standup", json={})
+    assert r.status_code == 200
+    assert "report_text" in r.json()
+
+
+def test_smart_chat():
+    r = client.post("/api/v1/chat", json={"message": "workflow n8n", "mascot_name": "Siki", "personality": "Genius"})
+    assert r.status_code == 200
+    assert "reply" in r.json()

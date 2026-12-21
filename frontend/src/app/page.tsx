@@ -4,15 +4,91 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import AuthGate, { AuthUser } from "@/components/AuthGate";
 import CommandPalette from "@/components/CommandPalette";
+import MarkdownView from "@/components/MarkdownView";
 import SikiMascot, { DEFAULT_MASCOT_PREFS, MascotPrefs } from "@/components/SikiMascot";
 
 const API_BASE = "";
 const NAV_ITEMS = ["Dashboard", "Workspace", "Projects", "Knowledge", "Issues", "LinkedIn"];
 
-type Project = { id: string; slug: string; name: string; description?: string; status: string; classification: string };
-type RecordItem = { id: string; project_id: string; category: string; title: string; content_md?: string; classification: string; occurred_at: string };
+type ContextLink = { label: string; url: string };
+type Project = {
+  id: string;
+  slug: string;
+  name: string;
+  description?: string;
+  status: string;
+  classification: string;
+  context_links?: ContextLink[];
+};
+type RecordItem = {
+  id: string;
+  project_id: string;
+  category: string;
+  title: string;
+  content_md?: string;
+  classification: string;
+  actor_type?: string;
+  occurred_at: string;
+};
 type SummaryItem = { id: string; project_id: string; summary_date: string; content_md: string };
 type DraftItem = { id: string; project_id: string; title: string; draft_md: string; status: string };
+
+function formatWibDateKey(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return "Unknown";
+  }
+}
+
+function formatWibLabel(dateKey: string): string {
+  const today = formatWibDateKey(new Date().toISOString());
+  const yesterday = formatWibDateKey(new Date(Date.now() - 86_400_000).toISOString());
+  if (dateKey === today) return "Hari Ini (WIB)";
+  if (dateKey === yesterday) return "Kemarin (WIB)";
+  try {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    return new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }).format(new Date(Date.UTC(y, m - 1, d, 12)));
+  } catch {
+    return dateKey;
+  }
+}
+
+function formatWibTime(iso: string): string {
+  try {
+    return (
+      new Intl.DateTimeFormat("id-ID", {
+        timeZone: "Asia/Jakarta",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(new Date(iso)) + " WIB"
+    );
+  } catch {
+    return "";
+  }
+}
+
+function groupRecordsByWibDay(items: RecordItem[]): [string, RecordItem[]][] {
+  const map = new Map<string, RecordItem[]>();
+  for (const r of items) {
+    const key = formatWibDateKey(r.occurred_at);
+    const list = map.get(key) || [];
+    list.push(r);
+    map.set(key, list);
+  }
+  return Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+}
 
 export default function HomePage() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -27,17 +103,23 @@ export default function HomePage() {
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [summaries, setSummaries] = useState<SummaryItem[]>([]);
   const [drafts, setDrafts] = useState<DraftItem[]>([]);
+  const [standupText, setStandupText] = useState("");
   const [searchQ, setSearchQ] = useState("");
-  const [searchResults, setSearchResults] = useState<RecordItem[]>([]);
   const [chatMessages, setChatMessages] = useState<{ role: "user" | "bot"; text: string }[]>([]);
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [mascotPrefs, setMascotPrefs] = useState<MascotPrefs>(DEFAULT_MASCOT_PREFS);
   const [showCustomizer, setShowCustomizer] = useState(false);
   const cursorGlowRef = useRef<HTMLDivElement>(null);
 
+  // Expanded markdown reader state
+  const [expandedRecordId, setExpandedRecordId] = useState<string | null>(null);
+
   // Form states
   const [projSlug, setProjSlug] = useState("");
   const [projName, setProjName] = useState("");
+  const [linkProjectId, setLinkProjectId] = useState<string | null>(null);
+  const [linkLabel, setLinkLabel] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
   const [recProjectId, setRecProjectId] = useState("");
   const [recCategory, setRecCategory] = useState("implementation");
   const [recTitle, setRecTitle] = useState("");
@@ -102,6 +184,19 @@ export default function HomePage() {
     loadAll();
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setCmdOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const updateMascotPrefs = (patch: Partial<MascotPrefs>) => {
     setMascotPrefs((prev) => {
       const next = { ...prev, ...patch };
@@ -115,19 +210,6 @@ export default function HomePage() {
     localStorage.removeItem("siki_token");
     setUser(null);
   };
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setCmdOpen((prev) => !prev);
-      } else if (e.key === "Escape") {
-        setCmdOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   if (!authChecked) return null;
   if (!user) return <AuthGate onSuccess={(u) => setUser(u)} />;
@@ -174,6 +256,34 @@ export default function HomePage() {
     loadAll();
   };
 
+  const handleAddProjectLink = async (project: Project, e: React.FormEvent) => {
+    e.preventDefault();
+    if (!linkLabel.trim() || !linkUrl.trim()) return notify("err", "Isi label dan URL link");
+    const nextLinks = [...(project.context_links || []), { label: linkLabel.trim(), url: linkUrl.trim() }];
+    const res = await fetch(`${API_BASE}/api/v1/projects/${project.id}/links`, {
+      method: "PUT",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ context_links: nextLinks }),
+    });
+    if (!res.ok) return notify("err", "Gagal menyimpan quick link");
+    setLinkLabel("");
+    setLinkUrl("");
+    setLinkProjectId(null);
+    notify("ok", "Quick link ditambahkan!");
+    loadAll();
+  };
+
+  const handleRemoveProjectLink = async (project: Project, idx: number) => {
+    const nextLinks = (project.context_links || []).filter((_, i) => i !== idx);
+    await fetch(`${API_BASE}/api/v1/projects/${project.id}/links`, {
+      method: "PUT",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ context_links: nextLinks }),
+    });
+    notify("ok", "Quick link dihapus");
+    loadAll();
+  };
+
   const handleDeleteProject = async (id: string) => {
     await fetch(`${API_BASE}/api/v1/projects/${id}`, { method: "DELETE", headers: authHeaders() });
     notify("ok", "Project dihapus");
@@ -205,6 +315,7 @@ export default function HomePage() {
     setEditingRecordId(r.id);
     setEditTitle(r.title);
     setEditContent(r.content_md || "");
+    setExpandedRecordId(null);
   };
 
   const handleUpdateRecord = async (id: string) => {
@@ -220,25 +331,41 @@ export default function HomePage() {
   };
 
   const handleGenerateSummary = async () => {
-    if (!recProjectId) return;
+    if (!recProjectId) return notify("err", "Pilih project dulu di Workspace");
     const today = new Date().toISOString().slice(0, 10);
     await fetch(`${API_BASE}/api/v1/knowledge/daily-summary`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ project_id: recProjectId, summary_date: today }),
     });
+    notify("ok", "Daily Summary dibuat!");
     loadAll();
+  };
+
+  const handleGenerateStandup = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/knowledge/standup`, {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({}),
+      }).then((r) => r.json());
+      setStandupText(res.report_text || "");
+      notify("ok", "Standup Report siap di-copy!");
+    } catch {
+      notify("err", "Gagal membuat Standup Report");
+    }
   };
 
   const handleGenerateDraft = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!recProjectId || !draftTitle) return;
+    if (!recProjectId || !draftTitle) return notify("err", "Isi topik/judul draft");
     await fetch(`${API_BASE}/api/v1/linkedin/drafts`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ project_id: recProjectId, title: draftTitle }),
     });
     setDraftTitle("");
+    notify("ok", "Draft LinkedIn dibuat!");
     loadAll();
   };
 
@@ -251,7 +378,7 @@ export default function HomePage() {
     try {
       const res = await fetch(`${API_BASE}/api/v1/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           message: q,
           mascot_name: mascotPrefs.name,
@@ -266,6 +393,20 @@ export default function HomePage() {
 
   const inputClass =
     "px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-[#151722] text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-pink-400/60";
+
+  const renderSourceBadge = (actor?: string) =>
+    actor === "trusted_agent" ? (
+      <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60 font-medium">
+        🤖 MCP
+      </span>
+    ) : (
+      <span className="text-[10px] px-2 py-0.5 rounded-full bg-pink-50 text-pink-600 dark:bg-pink-950/60 dark:text-pink-300 border border-pink-200/70 dark:border-pink-800/60 font-medium">
+        👤 Manual
+      </span>
+    );
+
+  const filteredRecords = records.filter((r) => activeNav !== "Issues" || r.category === "issue");
+  const groupedRecords = groupRecordsByWibDay(filteredRecords);
 
   return (
     <div className="relative min-h-screen flex overflow-hidden bg-[#f8fafc] dark:bg-[#0d0e14] text-slate-900 dark:text-slate-100 transition-colors duration-200">
@@ -405,7 +546,7 @@ export default function HomePage() {
         )}
 
         {activeNav === "Dashboard" && (
-          <div className="space-y-8 pt-6">
+          <div className="space-y-8 pt-4">
             <div className="text-center space-y-2">
               <div className="flex flex-col items-center">
                 <SikiMascot size={115} prefs={mascotPrefs} onClick={() => setShowCustomizer(!showCustomizer)} />
@@ -481,11 +622,14 @@ export default function HomePage() {
               </p>
             </div>
 
-            <form onSubmit={handleSearch} className="max-w-2xl mx-auto flex gap-2 p-2 rounded-2xl bg-white/90 dark:bg-[#151722] border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/40 dark:shadow-none">
+            <form
+              onSubmit={handleSearch}
+              className="max-w-2xl mx-auto flex gap-2 p-2 rounded-2xl bg-white/90 dark:bg-[#151722] border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/40 dark:shadow-none"
+            >
               <input
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
-                placeholder={`Ask ${mascotPrefs.name} about your projects & records...`}
+                placeholder={`Ask ${mascotPrefs.name} (e.g. "workflow n8n distributor id")...`}
                 className="flex-1 px-3 py-2 bg-transparent text-sm focus:outline-none"
               />
               <button
@@ -522,7 +666,7 @@ export default function HomePage() {
               {[
                 { label: "+ New Record", nav: "Workspace" },
                 { label: "+ New Project", nav: "Projects" },
-                { label: "Daily Summary", nav: "Knowledge" },
+                { label: "📋 Standup Report", nav: "Knowledge" },
                 { label: "LinkedIn Draft", nav: "LinkedIn" },
               ].map((chip) => (
                 <button
@@ -535,23 +679,39 @@ export default function HomePage() {
               ))}
             </div>
 
-            {(searchResults.length > 0 ? searchResults : records.slice(0, 5)).length > 0 && (
+            {records.length > 0 && (
               <div className="max-w-2xl mx-auto space-y-2">
                 <p className="text-xs font-medium text-slate-400 uppercase tracking-wider px-1">
-                  {searchResults.length > 0 ? "Search Results" : "Recent Activity"}
+                  Recent Activity (WIB)
                 </p>
-                {(searchResults.length > 0 ? searchResults : records.slice(0, 5)).map((r) => (
-                  <div
-                    key={r.id}
-                    className="px-4 py-3 rounded-xl bg-white/70 dark:bg-[#151722]/80 border border-slate-200/70 dark:border-slate-800/80 text-sm flex items-center justify-between"
-                  >
-                    <div>
-                      <span className="text-xs font-semibold text-pink-500 dark:text-sky-400 mr-2">[{r.category}]</span>
-                      <span>{r.title}</span>
+                {records.slice(0, 5).map((r) => {
+                  const isOpen = expandedRecordId === r.id;
+                  return (
+                    <div
+                      key={r.id}
+                      className="rounded-xl bg-white/75 dark:bg-[#151722]/85 border border-slate-200/70 dark:border-slate-800/80 overflow-hidden"
+                    >
+                      <button
+                        onClick={() => setExpandedRecordId(isOpen ? null : r.id)}
+                        className="w-full px-4 py-3 text-sm flex items-center justify-between gap-2 text-left hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-xs font-semibold text-pink-500 dark:text-sky-400 mr-2">[{r.category}]</span>
+                          <span className="font-medium">{r.title}</span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {renderSourceBadge(r.actor_type)}
+                          <span className="text-[11px] text-slate-400 hidden sm:inline">{formatWibTime(r.occurred_at)}</span>
+                        </div>
+                      </button>
+                      {isOpen && (
+                        <div className="px-4 pb-4 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                          <MarkdownView content={r.content_md || "_Tidak ada detail Markdown._"} />
+                        </div>
+                      )}
                     </div>
-                    <span className="text-[11px] text-slate-400">{r.classification}</span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -560,26 +720,59 @@ export default function HomePage() {
         {activeNav === "Projects" && (
           <div className="space-y-4">
             <form onSubmit={handleCreateProject} className="flex flex-wrap gap-2">
-              <input value={projSlug} onChange={(e) => setProjSlug(e.target.value)} placeholder="slug (e.g. siki)" className={inputClass} />
+              <input value={projSlug} onChange={(e) => setProjSlug(e.target.value)} placeholder="slug (opsional, auto)" className={inputClass} />
               <input value={projName} onChange={(e) => setProjName(e.target.value)} placeholder="Project Name" className={`flex-1 ${inputClass}`} />
               <button type="submit" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white text-sm font-medium">
                 Create Project
               </button>
             </form>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {projects.map((p) => (
-                <div key={p.id} className="p-4 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
-                  <div>
-                    <div className="font-semibold text-pink-600 dark:text-sky-400">
-                      {p.name} <span className="text-xs text-slate-400">({p.slug})</span>
+                <div key={p.id} className="p-4 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-pink-600 dark:text-sky-400">
+                        {p.name} <span className="text-xs text-slate-400">({p.slug})</span>
+                      </div>
+                      {p.description && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{p.description}</p>}
+                      <div className="text-xs text-slate-400 mt-1">
+                        Status: {p.status} • Classification: {p.classification}
+                      </div>
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      Status: {p.status} • Classification: {p.classification}
-                    </div>
+                    <button onClick={() => handleDeleteProject(p.id)} className="text-xs px-2.5 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
+                      Delete
+                    </button>
                   </div>
-                  <button onClick={() => handleDeleteProject(p.id)} className="text-xs px-2.5 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
-                    Delete
-                  </button>
+
+                  {/* Context Quick Links */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {(p.context_links || []).map((l, idx) => (
+                      <div key={idx} className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800">
+                        <a href={l.url} target="_blank" rel="noreferrer" className="hover:underline">
+                          🔗 {l.label}
+                        </a>
+                        <button onClick={() => handleRemoveProjectLink(p, idx)} className="ml-1 text-slate-400 hover:text-red-500" title="Remove link">
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      onClick={() => setLinkProjectId(linkProjectId === p.id ? null : p.id)}
+                      className="text-xs px-2.5 py-1 rounded-full border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 hover:border-pink-400"
+                    >
+                      + Add Link (Strata / n8n / Repo)
+                    </button>
+                  </div>
+
+                  {linkProjectId === p.id && (
+                    <form onSubmit={(e) => handleAddProjectLink(p, e)} className="flex flex-wrap gap-2 pt-1">
+                      <input value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} placeholder="Label (e.g. Strata PRJ-0125)" className={inputClass} />
+                      <input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://..." className={`flex-1 ${inputClass}`} />
+                      <button type="submit" className="px-4 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white text-xs font-medium">
+                        Save Link
+                      </button>
+                    </form>
+                  )}
                 </div>
               ))}
             </div>
@@ -587,7 +780,7 @@ export default function HomePage() {
         )}
 
         {(activeNav === "Workspace" || activeNav === "Issues") && (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <form onSubmit={handleCreateRecord} className="space-y-3 p-5 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800">
               <div className="flex flex-wrap gap-2">
                 <select value={recProjectId} onChange={(e) => setRecProjectId(e.target.value)} className={inputClass}>
@@ -597,63 +790,111 @@ export default function HomePage() {
                   ))}
                 </select>
                 <select value={recCategory} onChange={(e) => setRecCategory(e.target.value)} className={inputClass}>
-                  {["requirement", "analysis", "proposal", "decision", "implementation", "test", "issue", "pending", "summary"].map((c) => (
+                  {["requirement", "correction", "analysis", "proposal", "decision", "implementation", "test", "issue", "pending", "summary"].map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>
                 <input value={recTitle} onChange={(e) => setRecTitle(e.target.value)} placeholder="Record title" className={`flex-1 ${inputClass}`} />
               </div>
-              <textarea value={recContent} onChange={(e) => setRecContent(e.target.value)} placeholder="Markdown notes..." rows={3} className={`w-full ${inputClass}`} />
+              <textarea value={recContent} onChange={(e) => setRecContent(e.target.value)} placeholder="Markdown notes... (mendukung ## Heading, **bold**, `code`, - bullet)" rows={3} className={`w-full ${inputClass}`} />
               <button type="submit" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white text-sm font-medium">
                 Save Record
               </button>
             </form>
-            <div className="space-y-2">
-              {records
-                .filter((r) => activeNav !== "Issues" || r.category === "issue")
-                .map((r) => (
-                  <div key={r.id} className="px-4 py-3 rounded-xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800 text-sm space-y-2">
-                    {editingRecordId === r.id ? (
-                      <div className="space-y-2">
-                        <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className={`w-full ${inputClass}`} />
-                        <textarea value={editContent} onChange={(e) => setEditContent(e.target.value)} rows={3} className={`w-full ${inputClass}`} />
-                        <div className="flex gap-2">
-                          <button onClick={() => handleUpdateRecord(r.id)} className="px-3 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 text-white text-xs">Save</button>
-                          <button onClick={() => setEditingRecordId(null)} className="px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">Cancel</button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <span className="font-semibold text-pink-500 dark:text-sky-400">[{r.category}]</span> {r.title}
-                          <span className="ml-2 text-xs text-slate-400">({r.classification})</span>
-                        </div>
-                        <div className="flex gap-1">
-                          <button onClick={() => startEditRecord(r)} className="text-xs px-2 py-1 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40">
-                            Edit
-                          </button>
-                          <button onClick={() => handleDeleteRecord(r.id)} className="text-xs px-2 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-                    )}
+
+            {/* WIB Timeline Grouped Records */}
+            <div className="space-y-5">
+              {groupedRecords.map(([dateKey, items]) => (
+                <div key={dateKey} className="space-y-2">
+                  <div className="flex items-center gap-2 px-1">
+                    <span className="text-xs font-semibold text-pink-500 dark:text-sky-400">{formatWibLabel(dateKey)}</span>
+                    <span className="text-[11px] text-slate-400">({items.length} records)</span>
                   </div>
-                ))}
+                  {items.map((r) => {
+                    const isOpen = expandedRecordId === r.id;
+                    return (
+                      <div key={r.id} className="rounded-xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800 text-sm overflow-hidden">
+                        {editingRecordId === r.id ? (
+                          <div className="p-4 space-y-2">
+                            <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className={`w-full ${inputClass}`} />
+                            <textarea value={editContent} onChange={(e) => setEditContent(e.target.value)} rows={5} className={`w-full ${inputClass}`} />
+                            <div className="flex gap-2">
+                              <button onClick={() => handleUpdateRecord(r.id)} className="px-3 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 text-white text-xs">Save</button>
+                              <button onClick={() => setEditingRecordId(null)} className="px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">Cancel</button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="px-4 py-3 flex items-center justify-between gap-2">
+                              <button
+                                onClick={() => setExpandedRecordId(isOpen ? null : r.id)}
+                                className="flex-1 text-left min-w-0 hover:opacity-80"
+                              >
+                                <span className="font-semibold text-pink-500 dark:text-sky-400 mr-2">[{r.category}]</span>
+                                <span className="font-medium">{r.title}</span>
+                                <span className="ml-2 text-xs text-slate-400">{isOpen ? "▲" : "▼"}</span>
+                              </button>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {renderSourceBadge(r.actor_type)}
+                                <span className="text-[11px] text-slate-400 hidden sm:inline">{formatWibTime(r.occurred_at)}</span>
+                                <button onClick={() => startEditRecord(r)} className="text-xs px-2 py-1 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40">
+                                  Edit
+                                </button>
+                                <button onClick={() => handleDeleteRecord(r.id)} className="text-xs px-2 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40">
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                            {isOpen && (
+                              <div className="px-4 pb-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-[#11131d]">
+                                <MarkdownView content={r.content_md || "_Tidak ada detail Markdown._"} />
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           </div>
         )}
 
         {activeNav === "Knowledge" && (
-          <div className="space-y-4">
-            <button onClick={handleGenerateSummary} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white text-sm font-medium">
-              Generate Today&apos;s Daily Summary
-            </button>
-            <div className="space-y-2">
+          <div className="space-y-6">
+            <div className="flex flex-wrap gap-2">
+              <button onClick={handleGenerateStandup} className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white text-sm font-medium">
+                📋 Generate Standup Report (WA / Email / Strata)
+              </button>
+              <button onClick={handleGenerateSummary} className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-[#151722] text-sm font-medium hover:border-pink-400">
+                Generate Today&apos;s Daily Summary
+              </button>
+            </div>
+
+            {standupText && (
+              <div className="p-4 rounded-2xl bg-white/85 dark:bg-[#151722] border border-pink-200/70 dark:border-sky-900/60 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-pink-500 dark:text-sky-400">Standup Report Siap Paste</span>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(standupText);
+                      notify("ok", "Standup Report disalin ke clipboard!");
+                    }}
+                    className="text-xs px-3 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 text-white"
+                  >
+                    📋 Copy
+                  </button>
+                </div>
+                <pre className="text-xs whitespace-pre-wrap text-slate-700 dark:text-slate-300">{standupText}</pre>
+              </div>
+            )}
+
+            <div className="space-y-3">
               {summaries.map((s) => (
-                <div key={s.id} className="p-4 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800">
-                  <div className="font-semibold text-pink-500 dark:text-sky-400 mb-1">{s.summary_date}</div>
-                  <pre className="text-xs whitespace-pre-wrap text-slate-700 dark:text-slate-300">{s.content_md}</pre>
+                <div key={s.id} className="p-4 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800 space-y-2">
+                  <div className="font-semibold text-pink-500 dark:text-sky-400">{s.summary_date}</div>
+                  <MarkdownView content={s.content_md} />
                 </div>
               ))}
             </div>
@@ -703,6 +944,7 @@ export default function HomePage() {
             hint: "Navigation",
             run: () => setActiveNav(item),
           })),
+          { id: "standup", label: "Generate Standup Report", hint: "Knowledge", run: () => { setActiveNav("Knowledge"); handleGenerateStandup(); } },
           { id: "toggle-theme", label: darkMode ? "Switch to Light Mode" : "Switch to Dark Mode", hint: "Theme", run: toggleTheme },
           { id: "refresh", label: "Refresh SIKI Data", hint: "Sync", run: loadAll },
           { id: "customize", label: `Customize ${mascotPrefs.name}`, hint: "Mascot", run: () => { setActiveNav("Dashboard"); setShowCustomizer(true); } },
