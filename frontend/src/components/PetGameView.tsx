@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import SikiMascot, { MascotPrefs } from "@/components/SikiMascot";
+import { playPetSound } from "@/lib/petSounds";
 
 type PetStats = {
   hunger: number;
@@ -73,6 +74,7 @@ export default function PetGameView({
   const [remTime, setRemTime] = useState("10:00");
   const [showWardrobe, setShowWardrobe] = useState(false);
   const [sleeping, setSleeping] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
   const [particles, setParticles] = useState<FxParticle[]>([]);
 
   const petWrapRef = useRef<HTMLDivElement>(null);
@@ -161,6 +163,7 @@ export default function PetGameView({
       xp -= 100;
       level += 1;
       spawnBurst(["🎉", "✨", "⭐", "💖", "🎊"]);
+      playPetSound("levelup", soundOn);
       notify("ok", `🎉 Yeay! ${prefs.name} naik ke Level ${level}!`);
     }
     return { ...base, xp, level };
@@ -283,6 +286,7 @@ export default function PetGameView({
       food.xp
     );
     persistStats(next);
+    playPetSound("eat", soundOn);
     playPropAnimation(food.emoji, "feed");
     animatePet("eat");
     setMoodText(`Nom nom! ${food.label.slice(2).trim()} enak banget~ makasih! (+${food.xp} XP)`);
@@ -306,15 +310,18 @@ export default function PetGameView({
     persistStats(next);
 
     if (action === "pet") {
+      playPetSound("pet", soundOn);
       animatePet("pet");
       spawnBurst(["💕", "💖", "💗", "✨"]);
       setMoodText(`Hehe geli~ makasih udah elus ${prefs.name}! 💕`);
     } else if (action === "ball") {
+      playPetSound("ball", soundOn);
       playPropAnimation("🎾", "ball");
       animatePet("ball");
       spawnBurst(["🎾", "⭐", "✨"]);
       setMoodText(`Yeay main tangkap bola! Seru banget! 🎾`);
     } else {
+      playPetSound("dance", soundOn);
       animatePet("dance");
       spawnBurst(["🎵", "🎶", "💃", "✨", "💖"]);
       setMoodText(`♪ Joget dulu biar nggak stres kerja! ♪ 💃`);
@@ -332,6 +339,7 @@ export default function PetGameView({
       5
     );
     persistStats(next);
+    playPetSound("sleep", soundOn);
     animatePet("sleep");
     spawnBurst(["💤", "🌙", "Zzz", "⭐"]);
     setMoodText(`Zzz… tidur sebentar bikin ${prefs.name} seger lagi! 🌙`);
@@ -343,6 +351,7 @@ export default function PetGameView({
     if (!clean) return notify("err", "Tulis dulu isi reminder-nya ya!");
     persistReminders([...reminders, { id: String(Date.now() + Math.random()), text: clean, time, done: false }]);
     setRemText("");
+    playPetSound("reminder", soundOn);
     spawnBurst(["🔔", "✨"]);
     notify("ok", `${prefs.name} akan ingetin kamu jam ${time}!`);
     setMoodText(`Siap! Nanti ${prefs.name} ingetin "${clean}" jam ${time} yaa 🔔`);
@@ -388,12 +397,21 @@ export default function PetGameView({
               Level {stats.level} • {stats.xp}/100 XP
             </p>
           </div>
-          <button
-            onClick={() => setShowWardrobe(!showWardrobe)}
-            className="text-xs px-3 py-1.5 rounded-full bg-white/80 dark:bg-[#11131d] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-pink-400"
-          >
-            🎀 Lemari Baju
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setSoundOn((prev) => !prev)}
+              className="text-xs px-2.5 py-1.5 rounded-full bg-white/80 dark:bg-[#11131d] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-sky-400"
+              title="Toggle sound effects"
+            >
+              {soundOn ? "🔊 Sound" : "🔇 Mute"}
+            </button>
+            <button
+              onClick={() => setShowWardrobe(!showWardrobe)}
+              className="text-xs px-3 py-1.5 rounded-full bg-white/80 dark:bg-[#11131d] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-pink-400"
+            >
+              🎀 Lemari Baju
+            </button>
+          </div>
         </div>
 
         {/* Speech Bubble */}

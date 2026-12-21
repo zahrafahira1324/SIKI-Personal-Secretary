@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.7.2] - 2026-12-21
+### Added
+- Cute Web Audio API sound effects (`frontend/src/lib/petSounds.ts`) for `PetGameView.tsx`: eating, petting, bouncing ball, dancing, sleeping, reminder chime, and level-up fanfare, with a `🔊 Sound / 🔇 Mute` toggle.
+
 ## [9.7.1] - 2026-12-21
 ### Added
 - Rich GSAP animations in `PetGameView.tsx`: flying food props into the mascot's mouth (`chomp` squash/stretch + sparkle burst), bouncing tennis ball with jumping mascot, spinning dance with floating music notes, floating heart bursts on petting, and night-mode dimmed room with `Zzz 🌙` while sleeping.
