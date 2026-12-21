@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [E0.2.0] - 2026-12-21
+### Added (Documentation & Governance Only)
+- Created `docs/audit/SIKI_2.0_DOCUMENTATION_GAP_ANALYSIS.md`.
+- Initialized `docs/siki-2.0/` canonical planning set: `SIKI_2.0_MASTER_DEVELOPMENT_PLAN.md`, `SIKI_2.0_MASTER_TASK_LIST.md`, `SIKI_2.0_DEPENDENCY_MAP.md`, `SIKI_2.0_ACCEPTANCE_CRITERIA.md`, and `SIKI_2.0_PORTFOLIO_EVIDENCE_REGISTER.md`.
+- Preserved all historical `R0`–`R7` approvals and uncommitted visual changes (`SikiMascot.tsx`, `globals.css`, `SikiAmbient3D.tsx`, etc.). Zero code/DB/Docker/dependency/git changes.
+
+## [E0.1.0] - 2026-12-21
+### Revised (Read-Only Documentation Alignment)
+- Re-aligned SIKI 2.0 roadmap sequence to `E0 → E1 → E6A → E5 → E2 → E3 → E4 → E6B → E7` with explicit `E6A`/`E6B` and `E4`/`E5` boundaries.
+- Applied consistent 5-tier feature status classification across `E0_PRODUCT_AUDIT_REPORT.md` and `E0_FEATURE_GAP_ANALYSIS.md` (preserving historical `R0`–`R7` approvals).
+- Added read-only Git uncommitted visual changes review (`KEEP`/`REVIEW`) and removed arbitrary readiness percentage from `E0_PORTFOLIO_READINESS_AND_COMPETENCY_MATRIX.md`.
+- Created `docs/audit/E0_DETAILED_TASK_LIST.md` and `docs/audit/E0_REVISION_SUMMARY.md`.
+
+## [E0.0.0] - 2026-12-21
+### Added (Read-Only Audit & Planning)
+- Completed **SIKI E0 — Product Audit & Experience Assessment** (read-only; zero source, DB, Docker, or dependency changes).
+- Created `docs/audit/E0_PRODUCT_AUDIT_REPORT.md`, `docs/audit/E0_FEATURE_GAP_ANALYSIS.md`, `docs/audit/SIKI_2.0_ENHANCEMENT_ROADMAP.md`, `docs/audit/E0_TECHNICAL_RISK_REGISTER.md`, `docs/audit/E0_NAVIGATION_AND_UX_PROPOSAL.md`, and `docs/audit/E0_PORTFOLIO_READINESS_AND_COMPETENCY_MATRIX.md`.
+- Marked `E0` as `READY FOR OWNER REVIEW` in `docs/PROJECT_STATUS.md` (preserving `R0`–`R7` as `APPROVED`).
+
 ## [R5.0.0] - 2026-12-21
 ### Added
 - Alembic revision `0003_r5_registry_tables` adding `automations` and `integrations` tables (tested upgrade/downgrade/upgrade on isolated `siki_alembic_test`, applied to `siki_db`).

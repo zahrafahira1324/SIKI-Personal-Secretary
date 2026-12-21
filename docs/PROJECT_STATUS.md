@@ -10,6 +10,9 @@
 - **Post-Audit Phase R5 (Automation & Integration Registry):** **APPROVED** (2026-12-21)
 - **Post-Audit Phase R6 (Optional Local AI / Semantic RAG):** **APPROVED** (2026-12-21)
 - **Post-Audit Phase R7 (Full Docker Compose & VPS Readiness):** **APPROVED** (2026-12-21)
+- **SIKI 2.0 Enhancement Phase E0 (Product Audit & Roadmap Alignment — Revised):** **READY FOR OWNER REVIEW** (2026-12-21)
+- **SIKI 2.0 Subphase E0.2 (Documentation & Governance Initialization):** **APPROVED** (2026-12-21)
+- **SIKI 2.0 Subphase E0.3 (Git Baseline Review):** **READY FOR OWNER REVIEW** (2026-12-21)
 
 ## Completed Post-Audit Phases
 - **A0–A6 Audits & Revised Roadmap:** Completed read-only audits (`docs/audit/A0_*` through `A6_*`), revised roadmap approved directionally by owner.
