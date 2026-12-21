@@ -7,10 +7,11 @@ import CommandPalette from "@/components/CommandPalette";
 import ItineraryView from "@/components/ItineraryView";
 import MarkdownView from "@/components/MarkdownView";
 import MdVisualizer from "@/components/MdVisualizer";
+import PetGameView from "@/components/PetGameView";
 import SikiMascot, { DEFAULT_MASCOT_PREFS, MascotPrefs } from "@/components/SikiMascot";
 
 const API_BASE = "";
-const NAV_ITEMS = ["Dashboard", "Workspace", "Board", "Visualizer", "Itinerary", "Projects", "Knowledge", "Issues", "LinkedIn"];
+const NAV_ITEMS = ["Dashboard", "Workspace", "Board", "Visualizer", "Itinerary", "Pet & Game", "Projects", "Knowledge", "Issues", "LinkedIn"];
 
 type ContextLink = { label: string; url: string };
 type Project = {
@@ -675,10 +676,10 @@ export default function HomePage() {
 
             <div className="flex flex-wrap justify-center gap-2">
               {[
+                { label: "🎮 Main & Reminder", nav: "Pet & Game" },
                 { label: "📄 Drop .md Visualizer", nav: "Visualizer" },
                 { label: "✈️ Itinerary Liburan", nav: "Itinerary" },
                 { label: "🗂️ Visual Board", nav: "Board" },
-                { label: "📋 Standup Report", nav: "Knowledge" },
               ].map((chip) => (
                 <button
                   key={chip.label}
@@ -788,6 +789,15 @@ export default function HomePage() {
               ))}
             </div>
           </div>
+        )}
+
+        {activeNav === "Pet & Game" && (
+          <PetGameView
+            prefs={mascotPrefs}
+            onUpdatePrefs={updateMascotPrefs}
+            pendingIssuesCount={records.filter((r) => r.category === "issue").length}
+            notify={notify}
+          />
         )}
 
         {activeNav === "Itinerary" && <ItineraryView notify={notify} />}

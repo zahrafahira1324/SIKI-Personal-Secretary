@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.7.0] - 2026-12-21
+### Added
+- **Pou-Style Pet Game & Cute Reminder Buddy** (`frontend/src/components/PetGameView.tsx`): New `Pet & Game` menu featuring Hunger/Happiness/Energy stats, Level & XP progression, feeding (`Stroberi`/`Boba Pink`/`Ramen`/`Cookie`), playing (`Elus`/`Main Bola`/`Joget`/`Tidur`), in-game Wardrobe, GSAP bounce reactions, and a **Reminder Buddy** that rewards `+20 XP & +15% Happiness` when reminders are checked off (plus automatic alerts for pending `issue` records).
+
 ## [9.6.1] - 2026-12-21
 ### Added
 - Upgraded Travel Itinerary Planner (`ItineraryView.tsx`): inline Edit, activity categories (`transport`/`hotel`/`food`/`wisata`/`shopping`/`other`), Google Maps links, progress bar, per-trip **Packing List**, and one-click **Copy (WA)** export.
