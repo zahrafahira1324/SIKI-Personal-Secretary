@@ -8,10 +8,12 @@
     "start": "next start -p 3001"
   },
   "dependencies": {
+    "@types/three": "^0.187.0",
     "gsap": "^3.15.1",
     "next": "15.1.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

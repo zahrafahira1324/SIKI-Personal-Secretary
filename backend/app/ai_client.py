@@ -58,3 +58,20 @@ def generate_chat_reply(prompt: str, context_blocks: list[str], mascot_name: str
     except Exception:
         return None
     return None
+
+
+def embed_text(text_input: str, timeout: float = 3.0) -> Optional[list[float]]:
+    """Generate a 768-dim embedding via local Ollama /api/embeddings; return None if offline."""
+    try:
+        with httpx.Client(timeout=timeout) as client:
+            resp = client.post(
+                f"{OLLAMA_BASE_URL}/api/embeddings",
+                json={"model": OLLAMA_EMBED_MODEL, "prompt": text_input[:4000]},
+            )
+            if resp.status_code == 200:
+                vec = resp.json().get("embedding")
+                if isinstance(vec, list) and len(vec) == 768:
+                    return vec
+    except Exception:
+        return None
+    return None

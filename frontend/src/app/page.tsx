@@ -11,11 +11,14 @@ import MarkdownView from "@/components/MarkdownView";
 import MdVisualizer from "@/components/MdVisualizer";
 import PetGameView from "@/components/PetGameView";
 import RegistryView from "@/components/RegistryView";
+import TasksView from "@/components/TasksView";
+import ApprovalQueue from "@/components/ApprovalQueue";
+import InboxView from "@/components/InboxView";
 import SikiMascot, { DEFAULT_MASCOT_PREFS, MascotPrefs } from "@/components/SikiMascot";
 import { apiFetch, getAuthHeaders } from "@/lib/api";
 
 const API_BASE = "";
-const NAV_ITEMS = ["Dashboard", "Workspace", "Board", "Visualizer", "Itinerary", "Pet & Game", "Projects", "Registry", "Knowledge", "Issues", "LinkedIn", "Governance"];
+const NAV_ITEMS = ["Dashboard", "Inbox", "Tasks", "Approvals", "Workspace", "Board", "Visualizer", "Itinerary", "Pet & Game", "Projects", "Registry", "Knowledge", "Issues", "LinkedIn", "Governance"];
 
 type ContextLink = { label: string; url: string };
 type Project = {
@@ -655,27 +658,9 @@ export default function HomePage() {
               </p>
             </div>
 
-            <form
-              onSubmit={handleSearch}
-              className="max-w-2xl mx-auto flex gap-2 p-2 rounded-2xl bg-white/90 dark:bg-[#151722] border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/40 dark:shadow-none"
-            >
-              <input
-                value={searchQ}
-                onChange={(e) => setSearchQ(e.target.value)}
-                placeholder={`Ask ${mascotPrefs.name} (e.g. "workflow n8n distributor id")...`}
-                className="flex-1 px-3 py-2 bg-transparent text-sm focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium transition"
-              >
-                Ask {mascotPrefs.name}
-              </button>
-            </form>
-
             {chatMessages.length > 0 && (
-              <div className="max-w-2xl mx-auto space-y-2">
-                <div className="flex justify-end">
+              <div className="max-w-2xl mx-auto space-y-2 max-h-72 overflow-y-auto pr-1">
+                <div className="flex justify-end sticky top-0">
                   <button onClick={() => setChatMessages([])} className="text-[11px] text-slate-400 hover:text-pink-500">
                     Clear chat
                   </button>
@@ -694,6 +679,24 @@ export default function HomePage() {
                 ))}
               </div>
             )}
+
+            <form
+              onSubmit={handleSearch}
+              className="max-w-2xl mx-auto flex gap-2 p-2 rounded-2xl bg-white/90 dark:bg-[#151722] border border-slate-200 dark:border-slate-800 shadow-lg shadow-slate-200/40 dark:shadow-none"
+            >
+              <input
+                value={searchQ}
+                onChange={(e) => setSearchQ(e.target.value)}
+                placeholder={`Ask ${mascotPrefs.name} (e.g. "workflow n8n distributor id")...`}
+                className="flex-1 px-3 py-2 bg-transparent text-sm focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 hover:from-pink-600 hover:to-sky-600 text-white text-sm font-medium transition"
+              >
+                Ask {mascotPrefs.name}
+              </button>
+            </form>
 
             <div className="flex flex-wrap justify-center gap-2">
               {[
@@ -1134,7 +1137,10 @@ export default function HomePage() {
           </div>
         )}
 
-        {activeNav === "Registry" && (
+        {activeNav === "Inbox" && <InboxView onToast={notify} />}
+{activeNav === "Tasks" && <TasksView onToast={notify} />}
+{activeNav === "Approvals" && <ApprovalQueue onToast={notify} />}
+{activeNav === "Registry" && (
           <RegistryView projects={projects.map((p) => ({ id: p.id, name: p.name }))} notify={notify} />
         )}
 

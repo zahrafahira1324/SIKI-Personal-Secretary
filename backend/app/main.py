@@ -107,6 +107,7 @@ class RecordCreate(BaseModel):
     actor_type: str = "owner"
     source_type: str = "manual"
     source_ref: Optional[str] = None
+    idempotency_key: Optional[str] = None
 
 
 class RecordUpdate(BaseModel):
@@ -139,7 +140,7 @@ class ChatRequest(BaseModel):
 
 class RegisterRequest(BaseModel):
     username: str
-    email: str
+    email: Optional[str] = None
     password: str
 
 
@@ -185,11 +186,12 @@ def health():
 def register(payload: RegisterRequest):
     if len(payload.password) < 6:
         raise HTTPException(status_code=400, detail="Password minimal 6 karakter")
+    email_val = (payload.email or "").strip() or f"{payload.username.strip().lower()}@local.siki"
     pw_hash = _hash_password(payload.password)
     with SessionLocal() as db:
         existing = db.execute(
             text("SELECT id FROM users WHERE username = :u OR email = :e"),
-            {"u": payload.username, "e": payload.email},
+            {"u": payload.username, "e": email_val},
         ).first()
         if existing:
             raise HTTPException(status_code=409, detail="Username atau email sudah terdaftar")
@@ -198,7 +200,7 @@ def register(payload: RegisterRequest):
                 "INSERT INTO users (username, email, password_hash) "
                 "VALUES (:u, :e, :p) RETURNING id, username, email, created_at"
             ),
-            {"u": payload.username, "e": payload.email, "p": pw_hash},
+            {"u": payload.username, "e": email_val, "p": pw_hash},
         ).mappings().first()
         write_audit_log(db, "owner", "user.register", "users", row["id"], {"username": row["username"]})
         db.commit()
@@ -323,15 +325,25 @@ def list_records(project_id: Optional[UUID] = None, category: Optional[str] = No
 def create_record(payload: RecordCreate, actor: dict = Depends(get_actor)):
     with SessionLocal() as db:
         _assert_project_owner(db, payload.project_id, actor["id"])
+        if payload.idempotency_key:
+            existing = db.execute(
+                text(
+                    "SELECT id, project_id, category, title, content_md, classification, actor_type, occurred_at, recorded_at, idempotency_key "
+                    "FROM records WHERE project_id = :pid AND idempotency_key = :ikey LIMIT 1"
+                ),
+                {"pid": payload.project_id, "ikey": payload.idempotency_key},
+            ).mappings().first()
+            if existing:
+                return dict(existing)
         data = payload.model_dump()
         data["actor_type"] = actor["actor_type"]
         if actor["actor_type"] == "trusted_agent":
             data["source_type"] = "mcp"
         row = db.execute(
             text(
-                "INSERT INTO records (project_id, category, title, content_md, classification, actor_type, source_type, source_ref) "
-                "VALUES (:project_id, :category, :title, :content_md, :classification, :actor_type, :source_type, :source_ref) "
-                "RETURNING id, project_id, category, title, content_md, classification, actor_type, occurred_at, recorded_at"
+                "INSERT INTO records (project_id, category, title, content_md, classification, actor_type, source_type, source_ref, idempotency_key) "
+                "VALUES (:project_id, :category, :title, :content_md, :classification, :actor_type, :source_type, :source_ref, :idempotency_key) "
+                "RETURNING id, project_id, category, title, content_md, classification, actor_type, occurred_at, recorded_at, idempotency_key"
             ),
             data,
         ).mappings().first()
@@ -561,7 +573,11 @@ def chat_with_siki(payload: ChatRequest, actor: dict = Depends(get_actor)):
                 if snippet:
                     block += f"\n   ↳ {snippet}"
                 blocks.append(block)
-            return {"reply": f"{prefix}Aku menemukan {len(matches)} catatan relevan:\n" + "\n".join(blocks)}
+            sources = [{"id": str(m["id"]), "title": m["title"], "category": m["category"]} for m in matches[:4]]
+            ai_reply = generate_chat_reply(q, blocks, name, p)
+            if ai_reply:
+                return {"reply": ai_reply, "mode": "ollama", "sources": sources}
+            return {"reply": f"{prefix}Aku menemukan {len(matches)} catatan relevan:\n" + "\n".join(blocks), "mode": "keyword_fallback", "sources": sources}
 
         if any(w in q.lower() for w in ["project", "proyek", "record", "catatan", "ringkas", "status", "apa"]):
             recent = db.execute(
@@ -1094,3 +1110,684 @@ def delete_integration(item_id: UUID, current_user: dict = Depends(get_current_u
         write_audit_log(db, "owner", "integration.delete", "integrations", item_id)
         db.commit()
         return {"deleted": str(item_id)}
+
+
+# --- E1: Smart Daily Secretary (Tasks, Calendar, Briefing, Weekly Review) ---
+class TaskCreate(BaseModel):
+    title: str
+    notes: Optional[str] = None
+    project_id: Optional[UUID] = None
+    status: str = "todo"
+    priority: str = "medium"
+    due_at: Optional[datetime] = None
+    recurrence_rule: Optional[str] = None
+
+
+class TaskUpdate(BaseModel):
+    title: Optional[str] = None
+    notes: Optional[str] = None
+    status: Optional[str] = None
+    priority: Optional[str] = None
+    due_at: Optional[datetime] = None
+    recurrence_rule: Optional[str] = None
+
+
+class CalendarEventCreate(BaseModel):
+    title: str
+    description: Optional[str] = None
+    project_id: Optional[UUID] = None
+    start_at: datetime
+    end_at: Optional[datetime] = None
+    all_day: bool = False
+    reminder_minutes: int = 15
+
+
+@app.get("/api/v1/tasks")
+def list_tasks(status: Optional[str] = None, actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        if status:
+            rows = db.execute(
+                text("SELECT * FROM tasks WHERE owner_id = :uid AND status = :st ORDER BY due_at ASC NULLS LAST, created_at DESC"),
+                {"uid": actor["id"], "st": status},
+            ).mappings().all()
+        else:
+            rows = db.execute(
+                text("SELECT * FROM tasks WHERE owner_id = :uid ORDER BY CASE WHEN status='done' THEN 1 ELSE 0 END, due_at ASC NULLS LAST, created_at DESC"),
+                {"uid": actor["id"]},
+            ).mappings().all()
+    return {"items": [dict(r) for r in rows]}
+
+
+@app.post("/api/v1/tasks", status_code=201)
+def create_task(payload: TaskCreate, actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                """
+                INSERT INTO tasks (owner_id, project_id, title, notes, status, priority, due_at, recurrence_rule, source)
+                VALUES (:uid, :pid, :title, :notes, :status, :priority, :due_at, :rec, :src)
+                RETURNING *
+                """
+            ),
+            {
+                "uid": actor["id"],
+                "pid": str(payload.project_id) if payload.project_id else None,
+                "title": payload.title.strip(),
+                "notes": payload.notes,
+                "status": payload.status,
+                "priority": payload.priority,
+                "due_at": payload.due_at,
+                "rec": payload.recurrence_rule,
+                "src": actor["actor_type"],
+            },
+        ).mappings().first()
+        write_audit_log(db, actor["actor_type"], "task.create", "tasks", row["id"])
+        db.commit()
+    return dict(row)
+
+
+@app.put("/api/v1/tasks/{task_id}")
+def update_task(task_id: UUID, payload: TaskUpdate, actor: dict = Depends(get_actor)):
+    updates = payload.model_dump(exclude_unset=True)
+    if not updates:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    allowed = {"title", "notes", "status", "priority", "due_at", "recurrence_rule"}
+    fields = {k: v for k, v in updates.items() if k in allowed}
+    if "status" in fields:
+        fields["completed_at"] = datetime.now(timezone.utc) if fields["status"] == "done" else None
+    set_clause = ", ".join(f"{k} = :{k}" for k in fields) + ", updated_at = NOW()"
+    params = {**fields, "tid": str(task_id), "uid": actor["id"]}
+    with SessionLocal() as db:
+        row = db.execute(
+            text(f"UPDATE tasks SET {set_clause} WHERE id = :tid AND owner_id = :uid RETURNING *"),
+            params,
+        ).mappings().first()
+        if not row:
+            raise HTTPException(status_code=404, detail="Task not found")
+        write_audit_log(db, actor["actor_type"], "task.update", "tasks", task_id)
+        db.commit()
+    return dict(row)
+
+
+@app.delete("/api/v1/tasks/{task_id}")
+def delete_task(task_id: UUID, user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        res = db.execute(text("DELETE FROM tasks WHERE id = :tid AND owner_id = :uid RETURNING id"), {"tid": str(task_id), "uid": user["id"]}).first()
+        if not res:
+            raise HTTPException(status_code=404, detail="Task not found")
+        write_audit_log(db, "owner", "task.delete", "tasks", task_id)
+        db.commit()
+    return {"status": "deleted", "id": str(task_id)}
+
+
+@app.get("/api/v1/calendar")
+def list_calendar_events(actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        rows = db.execute(
+            text("SELECT * FROM calendar_events WHERE owner_id = :uid ORDER BY start_at ASC"),
+            {"uid": actor["id"]},
+        ).mappings().all()
+    return {"items": [dict(r) for r in rows]}
+
+
+@app.post("/api/v1/calendar", status_code=201)
+def create_calendar_event(payload: CalendarEventCreate, actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                """
+                INSERT INTO calendar_events (owner_id, project_id, title, description, start_at, end_at, all_day, reminder_minutes)
+                VALUES (:uid, :pid, :title, :desc, :start_at, :end_at, :all_day, :rem)
+                RETURNING *
+                """
+            ),
+            {
+                "uid": actor["id"],
+                "pid": str(payload.project_id) if payload.project_id else None,
+                "title": payload.title.strip(),
+                "desc": payload.description,
+                "start_at": payload.start_at,
+                "end_at": payload.end_at,
+                "all_day": payload.all_day,
+                "rem": payload.reminder_minutes,
+            },
+        ).mappings().first()
+        write_audit_log(db, actor["actor_type"], "calendar.create", "calendar_events", row["id"])
+        db.commit()
+    return dict(row)
+
+
+@app.delete("/api/v1/calendar/{event_id}")
+def delete_calendar_event(event_id: UUID, user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        res = db.execute(text("DELETE FROM calendar_events WHERE id = :eid AND owner_id = :uid RETURNING id"), {"eid": str(event_id), "uid": user["id"]}).first()
+        if not res:
+            raise HTTPException(status_code=404, detail="Event not found")
+        write_audit_log(db, "owner", "calendar.delete", "calendar_events", event_id)
+        db.commit()
+    return {"status": "deleted", "id": str(event_id)}
+
+
+@app.get("/api/v1/daily/briefing")
+def get_daily_briefing(actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        open_tasks = db.execute(
+            text("SELECT * FROM tasks WHERE owner_id = :uid AND status != 'done' ORDER BY due_at ASC NULLS LAST LIMIT 15"),
+            {"uid": actor["id"]},
+        ).mappings().all()
+        overdue_count = db.execute(
+            text("SELECT COUNT(*) FROM tasks WHERE owner_id = :uid AND status != 'done' AND due_at IS NOT NULL AND due_at < NOW()"),
+            {"uid": actor["id"]},
+        ).scalar() or 0
+        reminders = db.execute(
+            text("SELECT * FROM user_reminders WHERE owner_id = :uid AND done = FALSE ORDER BY created_at DESC LIMIT 10"),
+            {"uid": actor["id"]},
+        ).mappings().all()
+        events = db.execute(
+            text("SELECT * FROM calendar_events WHERE owner_id = :uid AND start_at >= NOW() - INTERVAL '1 day' ORDER BY start_at ASC LIMIT 10"),
+            {"uid": actor["id"]},
+        ).mappings().all()
+    return {
+        "open_tasks": [dict(r) for r in open_tasks],
+        "overdue_count": overdue_count,
+        "pending_reminders": [dict(r) for r in reminders],
+        "upcoming_events": [dict(r) for r in events],
+    }
+
+
+@app.get("/api/v1/daily/weekly-review")
+def get_weekly_review(actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        completed_tasks = db.execute(
+            text("SELECT COUNT(*) FROM tasks WHERE owner_id = :uid AND status = 'done' AND completed_at >= NOW() - INTERVAL '7 days'"),
+            {"uid": actor["id"]},
+        ).scalar() or 0
+        records_7d = db.execute(
+            text("SELECT COUNT(*) FROM records r JOIN projects p ON p.id = r.project_id WHERE p.owner_id = :uid AND r.occurred_at >= NOW() - INTERVAL '7 days'"),
+            {"uid": actor["id"]},
+        ).scalar() or 0
+    return {"completed_tasks_7d": completed_tasks, "records_7d": records_7d}
+
+
+# --- E6A: Human-in-the-Loop Action Proposals ---
+class ProposalCreate(BaseModel):
+    agent_name: str = "siki-ai"
+    action_type: str
+    title: str
+    payload_json: dict = {}
+    expires_at: Optional[datetime] = None
+
+
+class ProposalDecision(BaseModel):
+    reason: Optional[str] = None
+
+
+@app.get("/api/v1/proposals")
+def list_proposals(status: Optional[str] = None, actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        db.execute(
+            text("UPDATE action_proposals SET status = 'expired' WHERE owner_id = :uid AND status = 'pending' AND expires_at IS NOT NULL AND expires_at < NOW()"),
+            {"uid": actor["id"]},
+        )
+        db.commit()
+        if status:
+            rows = db.execute(
+                text("SELECT * FROM action_proposals WHERE owner_id = :uid AND status = :st ORDER BY created_at DESC"),
+                {"uid": actor["id"], "st": status},
+            ).mappings().all()
+        else:
+            rows = db.execute(
+                text("SELECT * FROM action_proposals WHERE owner_id = :uid ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END, created_at DESC"),
+                {"uid": actor["id"]},
+            ).mappings().all()
+    return {"items": [dict(r) for r in rows]}
+
+
+@app.post("/api/v1/proposals", status_code=201)
+def create_proposal(payload: ProposalCreate, actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                """
+                INSERT INTO action_proposals (owner_id, agent_name, action_type, title, payload_json, expires_at)
+                VALUES (:uid, :agent, :atype, :title, CAST(:pjson AS jsonb), :exp)
+                RETURNING *
+                """
+            ),
+            {
+                "uid": actor["id"],
+                "agent": payload.agent_name,
+                "atype": payload.action_type,
+                "title": payload.title.strip(),
+                "pjson": json.dumps(payload.payload_json),
+                "exp": payload.expires_at,
+            },
+        ).mappings().first()
+        write_audit_log(db, actor["actor_type"], "proposal.create", "action_proposals", row["id"], {"action_type": payload.action_type})
+        db.commit()
+    return dict(row)
+
+
+@app.post("/api/v1/proposals/{proposal_id}/approve")
+def approve_proposal(proposal_id: UUID, body: Optional[ProposalDecision] = None, user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                """
+                UPDATE action_proposals
+                SET status = 'approved', reason = COALESCE(:reason, reason), reviewed_at = NOW()
+                WHERE id = :pid AND owner_id = :uid AND status = 'pending'
+                RETURNING *
+                """
+            ),
+            {"pid": str(proposal_id), "uid": user["id"], "reason": body.reason if body else None},
+        ).mappings().first()
+        if not row:
+            raise HTTPException(status_code=404, detail="Pending proposal not found")
+        write_audit_log(db, "owner", "proposal.approve", "action_proposals", proposal_id)
+        db.commit()
+    return dict(row)
+
+
+@app.post("/api/v1/proposals/{proposal_id}/reject")
+def reject_proposal(proposal_id: UUID, body: Optional[ProposalDecision] = None, user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                """
+                UPDATE action_proposals
+                SET status = 'rejected', reason = COALESCE(:reason, reason), reviewed_at = NOW()
+                WHERE id = :pid AND owner_id = :uid AND status = 'pending'
+                RETURNING *
+                """
+            ),
+            {"pid": str(proposal_id), "uid": user["id"], "reason": body.reason if body else None},
+        ).mappings().first()
+        if not row:
+            raise HTTPException(status_code=404, detail="Pending proposal not found")
+        write_audit_log(db, "owner", "proposal.reject", "action_proposals", proposal_id)
+        db.commit()
+    return dict(row)
+
+
+# --- E2: Smart Capture & Universal Inbox ---
+class InboxCreate(BaseModel):
+    capture_type: str = "text"
+    raw_content: str
+    source_url: Optional[str] = None
+    suggested_category: str = "note"
+
+
+class InboxPromote(BaseModel):
+    target: str = "task"  # "task" or "record"
+    project_id: Optional[UUID] = None
+    title: Optional[str] = None
+
+
+@app.get("/api/v1/inbox")
+def list_inbox(actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        rows = db.execute(
+            text("SELECT * FROM inbox_items WHERE owner_id = :uid ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END, created_at DESC"),
+            {"uid": actor["id"]},
+        ).mappings().all()
+    return {"items": [dict(r) for r in rows]}
+
+
+@app.post("/api/v1/inbox", status_code=201)
+def create_inbox_item(payload: InboxCreate, actor: dict = Depends(get_actor)):
+    content = payload.raw_content.strip()
+    chash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    with SessionLocal() as db:
+        dup = db.execute(
+            text("SELECT id FROM inbox_items WHERE owner_id = :uid AND content_hash = :ch LIMIT 1"),
+            {"uid": actor["id"], "ch": chash},
+        ).first()
+        row = db.execute(
+            text(
+                """
+                INSERT INTO inbox_items (owner_id, capture_type, raw_content, source_url, content_hash, suggested_category)
+                VALUES (:uid, :ctype, :raw, :url, :ch, :cat)
+                RETURNING *
+                """
+            ),
+            {
+                "uid": actor["id"],
+                "ctype": payload.capture_type,
+                "raw": content,
+                "url": payload.source_url,
+                "ch": chash,
+                "cat": payload.suggested_category,
+            },
+        ).mappings().first()
+        write_audit_log(db, actor["actor_type"], "inbox.capture", "inbox_items", row["id"])
+        db.commit()
+    res = dict(row)
+    res["duplicate_detected"] = dup is not None
+    return res
+
+
+@app.post("/api/v1/inbox/{item_id}/promote")
+def promote_inbox_item(item_id: UUID, body: InboxPromote, user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        item = db.execute(
+            text("SELECT * FROM inbox_items WHERE id = :iid AND owner_id = :uid"),
+            {"iid": str(item_id), "uid": user["id"]},
+        ).mappings().first()
+        if not item:
+            raise HTTPException(status_code=404, detail="Inbox item not found")
+        title = (body.title or item["raw_content"][:80]).strip()
+        if body.target == "task":
+            created = db.execute(
+                text(
+                    "INSERT INTO tasks (owner_id, project_id, title, notes, source) VALUES (:uid, :pid, :title, :notes, 'inbox') RETURNING id"
+                ),
+                {"uid": user["id"], "pid": str(body.project_id) if body.project_id else None, "title": title, "notes": item["raw_content"]},
+            ).first()
+        else:
+            if not body.project_id:
+                raise HTTPException(status_code=400, detail="project_id required when promoting to record")
+            _assert_project_owner(db, body.project_id, user["id"])
+            created = db.execute(
+                text(
+                    "INSERT INTO records (project_id, category, title, content_md, actor_type, source_type) "
+                    "VALUES (:pid, :cat, :title, :md, 'owner', 'inbox') RETURNING id"
+                ),
+                {"pid": body.project_id, "cat": item["suggested_category"], "title": title, "md": item["raw_content"]},
+            ).first()
+        db.execute(text("UPDATE inbox_items SET status = 'promoted' WHERE id = :iid"), {"iid": str(item_id)})
+        write_audit_log(db, "owner", "inbox.promote", "inbox_items", item_id, {"target": body.target})
+        db.commit()
+    return {"status": "promoted", "target": body.target, "created_id": str(created[0])}
+
+
+@app.delete("/api/v1/inbox/{item_id}")
+def delete_inbox_item(item_id: UUID, user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        res = db.execute(text("DELETE FROM inbox_items WHERE id = :iid AND owner_id = :uid RETURNING id"), {"iid": str(item_id), "uid": user["id"]}).first()
+        if not res:
+            raise HTTPException(status_code=404, detail="Inbox item not found")
+        write_audit_log(db, "owner", "inbox.delete", "inbox_items", item_id)
+        db.commit()
+    return {"status": "deleted", "id": str(item_id)}
+
+
+# --- E3: Activity Timeline & Memory Rollups ---
+class WorkSessionCreate(BaseModel):
+    project_id: Optional[UUID] = None
+    task_id: Optional[UUID] = None
+    summary: str
+    ended_at: Optional[datetime] = None
+
+
+@app.get("/api/v1/sessions")
+def list_work_sessions(actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        rows = db.execute(
+            text("SELECT * FROM work_sessions WHERE owner_id = :uid ORDER BY started_at DESC LIMIT 50"),
+            {"uid": actor["id"]},
+        ).mappings().all()
+    return {"items": [dict(r) for r in rows]}
+
+
+@app.post("/api/v1/sessions", status_code=201)
+def create_work_session(payload: WorkSessionCreate, actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                "INSERT INTO work_sessions (owner_id, project_id, task_id, ended_at, summary) "
+                "VALUES (:uid, :pid, :tid, :ended, :sum) RETURNING *"
+            ),
+            {
+                "uid": actor["id"],
+                "pid": str(payload.project_id) if payload.project_id else None,
+                "tid": str(payload.task_id) if payload.task_id else None,
+                "ended": payload.ended_at,
+                "sum": payload.summary.strip(),
+            },
+        ).mappings().first()
+        write_audit_log(db, actor["actor_type"], "session.create", "work_sessions", row["id"])
+        db.commit()
+    return dict(row)
+
+
+@app.get("/api/v1/memory/summary")
+def get_memory_summary(period: str = "weekly", actor: dict = Depends(get_actor)):
+    days = 30 if period == "monthly" else 7
+    with SessionLocal() as db:
+        records = db.execute(
+            text(
+                "SELECT r.id, r.category, r.title, r.occurred_at FROM records r "
+                "JOIN projects p ON p.id = r.project_id "
+                "WHERE p.owner_id = :uid AND r.occurred_at >= NOW() - (:days * INTERVAL '1 day') "
+                "ORDER BY r.occurred_at DESC LIMIT 50"
+            ),
+            {"uid": actor["id"], "days": days},
+        ).mappings().all()
+        sessions = db.execute(
+            text(
+                "SELECT id, summary, started_at FROM work_sessions "
+                "WHERE owner_id = :uid AND started_at >= NOW() - (:days * INTERVAL '1 day') "
+                "ORDER BY started_at DESC LIMIT 50"
+            ),
+            {"uid": actor["id"], "days": days},
+        ).mappings().all()
+    return {"period": period, "days": days, "records": [dict(r) for r in records], "work_sessions": [dict(s) for s in sessions]}
+
+
+# --- E4: Connected Knowledge System ---
+class KnowledgeLinkCreate(BaseModel):
+    source_type: str
+    source_id: UUID
+    target_type: str
+    target_id: UUID
+    relation_type: str = "related_to"
+
+
+@app.get("/api/v1/knowledge/links")
+def list_knowledge_links(source_id: Optional[UUID] = None, actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        if source_id:
+            rows = db.execute(
+                text(
+                    "SELECT * FROM knowledge_links WHERE owner_id = :uid AND (source_id = :sid OR target_id = :sid) ORDER BY created_at DESC"
+                ),
+                {"uid": actor["id"], "sid": str(source_id)},
+            ).mappings().all()
+        else:
+            rows = db.execute(
+                text("SELECT * FROM knowledge_links WHERE owner_id = :uid ORDER BY created_at DESC LIMIT 100"),
+                {"uid": actor["id"]},
+            ).mappings().all()
+    return {"items": [dict(r) for r in rows]}
+
+
+@app.post("/api/v1/knowledge/links", status_code=201)
+def create_knowledge_link(payload: KnowledgeLinkCreate, actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                """
+                INSERT INTO knowledge_links (owner_id, source_type, source_id, target_type, target_id, relation_type)
+                VALUES (:uid, :st, :sid, :tt, :tid, :rel)
+                ON CONFLICT (owner_id, source_type, source_id, target_type, target_id, relation_type)
+                DO UPDATE SET relation_type = EXCLUDED.relation_type
+                RETURNING *
+                """
+            ),
+            {
+                "uid": actor["id"],
+                "st": payload.source_type,
+                "sid": str(payload.source_id),
+                "tt": payload.target_type,
+                "tid": str(payload.target_id),
+                "rel": payload.relation_type,
+            },
+        ).mappings().first()
+        write_audit_log(db, actor["actor_type"], "knowledge.link", "knowledge_links", row["id"])
+        db.commit()
+    return dict(row)
+
+
+@app.delete("/api/v1/knowledge/links/{link_id}")
+def delete_knowledge_link(link_id: UUID, user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        res = db.execute(text("DELETE FROM knowledge_links WHERE id = :lid AND owner_id = :uid RETURNING id"), {"lid": str(link_id), "uid": user["id"]}).first()
+        if not res:
+            raise HTTPException(status_code=404, detail="Knowledge link not found")
+        write_audit_log(db, "owner", "knowledge.unlink", "knowledge_links", link_id)
+        db.commit()
+    return {"status": "deleted", "id": str(link_id)}
+
+
+# --- E6B: Agent Hub & Multi-Agent Registry ---
+class AgentCreate(BaseModel):
+    name: str
+    scopes: list[str] = ["read", "propose"]
+
+
+@app.get("/api/v1/agents")
+def list_agents(user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        rows = db.execute(
+            text("SELECT id, name, scopes, active, last_seen_at, created_at FROM agents WHERE owner_id = :uid ORDER BY created_at DESC"),
+            {"uid": user["id"]},
+        ).mappings().all()
+    return {"items": [dict(r) for r in rows]}
+
+
+@app.post("/api/v1/agents", status_code=201)
+def create_agent(payload: AgentCreate, user: dict = Depends(get_current_user)):
+    raw_token = f"siki_ag_{secrets.token_hex(24)}"
+    thash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                "INSERT INTO agents (owner_id, name, token_hash, scopes) "
+                "VALUES (:uid, :name, :thash, CAST(:scopes AS jsonb)) "
+                "RETURNING id, name, scopes, active, created_at"
+            ),
+            {"uid": user["id"], "name": payload.name.strip(), "thash": thash, "scopes": json.dumps(payload.scopes)},
+        ).mappings().first()
+        write_audit_log(db, "owner", "agent.create", "agents", row["id"], {"name": payload.name})
+        db.commit()
+    res = dict(row)
+    res["token"] = raw_token
+    return res
+
+
+@app.delete("/api/v1/agents/{agent_id}")
+def revoke_agent(agent_id: UUID, user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        res = db.execute(
+            text("UPDATE agents SET active = FALSE WHERE id = :aid AND owner_id = :uid RETURNING id"),
+            {"aid": str(agent_id), "uid": user["id"]},
+        ).first()
+        if not res:
+            raise HTTPException(status_code=404, detail="Agent not found")
+        write_audit_log(db, "owner", "agent.revoke", "agents", agent_id)
+        db.commit()
+    return {"status": "revoked", "id": str(agent_id)}
+
+
+# --- E7: Career Intelligence & Professional Growth ---
+class AchievementCreate(BaseModel):
+    project_id: Optional[UUID] = None
+    title: str
+    impact_md: str
+    evidence_record_ids: list[str] = []
+
+
+class SkillUpsert(BaseModel):
+    name: str
+    category: str = "engineering"
+    level: str = "practicing"
+
+
+@app.get("/api/v1/achievements")
+def list_achievements(actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        rows = db.execute(
+            text("SELECT * FROM achievements WHERE owner_id = :uid ORDER BY achieved_at DESC, created_at DESC"),
+            {"uid": actor["id"]},
+        ).mappings().all()
+    return {"items": [dict(r) for r in rows]}
+
+
+@app.post("/api/v1/achievements", status_code=201)
+def create_achievement(payload: AchievementCreate, user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                "INSERT INTO achievements (owner_id, project_id, title, impact_md, evidence_record_ids) "
+                "VALUES (:uid, :pid, :title, :imp, CAST(:ev AS jsonb)) RETURNING *"
+            ),
+            {
+                "uid": user["id"],
+                "pid": str(payload.project_id) if payload.project_id else None,
+                "title": payload.title.strip(),
+                "imp": payload.impact_md,
+                "ev": json.dumps(payload.evidence_record_ids),
+            },
+        ).mappings().first()
+        write_audit_log(db, "owner", "achievement.create", "achievements", row["id"])
+        db.commit()
+    return dict(row)
+
+
+@app.delete("/api/v1/achievements/{ach_id}")
+def delete_achievement(ach_id: UUID, user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        res = db.execute(text("DELETE FROM achievements WHERE id = :aid AND owner_id = :uid RETURNING id"), {"aid": str(ach_id), "uid": user["id"]}).first()
+        if not res:
+            raise HTTPException(status_code=404, detail="Achievement not found")
+        write_audit_log(db, "owner", "achievement.delete", "achievements", ach_id)
+        db.commit()
+    return {"status": "deleted", "id": str(ach_id)}
+
+
+@app.get("/api/v1/skills")
+def list_skills(actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        rows = db.execute(
+            text("SELECT * FROM skills WHERE owner_id = :uid ORDER BY last_used_at DESC"),
+            {"uid": actor["id"]},
+        ).mappings().all()
+    return {"items": [dict(r) for r in rows]}
+
+
+@app.post("/api/v1/skills", status_code=201)
+def upsert_skill(payload: SkillUpsert, user: dict = Depends(get_current_user)):
+    with SessionLocal() as db:
+        row = db.execute(
+            text(
+                """
+                INSERT INTO skills (owner_id, name, category, level)
+                VALUES (:uid, :name, :cat, :lvl)
+                ON CONFLICT (owner_id, name) DO UPDATE SET category = EXCLUDED.category, level = EXCLUDED.level, last_used_at = NOW()
+                RETURNING *
+                """
+            ),
+            {"uid": user["id"], "name": payload.name.strip(), "cat": payload.category, "lvl": payload.level},
+        ).mappings().first()
+        write_audit_log(db, "owner", "skill.upsert", "skills", row["id"])
+        db.commit()
+    return dict(row)
+
+
+@app.get("/api/v1/insights/monthly")
+def get_monthly_insights(actor: dict = Depends(get_actor)):
+    with SessionLocal() as db:
+        tasks_done = db.execute(
+            text("SELECT COUNT(*) FROM tasks WHERE owner_id = :uid AND status = 'done' AND completed_at >= NOW() - INTERVAL '30 days'"),
+            {"uid": actor["id"]},
+        ).scalar() or 0
+        records_30d = db.execute(
+            text("SELECT COUNT(*) FROM records r JOIN projects p ON p.id = r.project_id WHERE p.owner_id = :uid AND r.occurred_at >= NOW() - INTERVAL '30 days'"),
+            {"uid": actor["id"]},
+        ).scalar() or 0
+        achievements_30d = db.execute(
+            text("SELECT COUNT(*) FROM achievements WHERE owner_id = :uid AND achieved_at >= CURRENT_DATE - 30"),
+            {"uid": actor["id"]},
+        ).scalar() or 0
+    return {"tasks_done_30d": tasks_done, "records_30d": records_30d, "achievements_30d": achievements_30d}

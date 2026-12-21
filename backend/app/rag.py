@@ -31,3 +31,34 @@ def search_records(
 
     rows = db.execute(text(sql), params).mappings().all()
     return [dict(r) for r in rows]
+
+
+def semantic_search_records(
+    db: Session,
+    query: str,
+    owner_id: str,
+    limit: int = 5,
+    embed_fn=None,
+) -> tuple[list[dict], str]:
+    """Use pgvector cosine similarity when embedding is available, else fallback to keyword search."""
+    if embed_fn is not None:
+        vec = embed_fn(query)
+        if vec:
+            vec_str = "[" + ",".join(str(float(x)) for x in vec) + "]"
+            rows = db.execute(
+                text(
+                    """
+                    SELECT r.id, r.project_id, p.name AS project_name, r.category, r.title, r.content_md, r.occurred_at
+                    FROM record_embeddings re
+                    JOIN records r ON r.id = re.record_id
+                    JOIN projects p ON p.id = r.project_id
+                    WHERE re.owner_id = :uid
+                    ORDER BY re.embedding <=> CAST(:qvec AS vector)
+                    LIMIT :lim
+                    """
+                ),
+                {"uid": owner_id, "qvec": vec_str, "lim": limit},
+            ).mappings().all()
+            if rows:
+                return [dict(r) for r in rows], "pgvector"
+    return search_records(db, query, owner_id=owner_id, limit=limit), "keyword_fallback"

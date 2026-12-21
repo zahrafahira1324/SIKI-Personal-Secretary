@@ -41,14 +41,14 @@
 - [x] `R4.4` Add Edit/Delete/Status (`draft`/`reviewed`/`archived`) for LinkedIn drafts.
 - [x] `R4.5` Add live record/project search to `CommandPalette.tsx` and `.md` download for summaries/standups.
 
-## R5 — Automation & Integration Registry (`P2`) — **READY FOR OWNER REVIEW**
-- [?] `R5.1` Add `automations` metadata table (n8n workflow ID, trigger, status, link) + UI table/flow view.
-- [?] `R5.2` Add `integrations` catalog table (service name, URL, env var names only — never secret values).
+## R5 — Automation & Integration Registry (`P2`) — **APPROVED (2026-12-21)**
+- [x] `R5.1` Add `automations` metadata table (n8n workflow ID, trigger, status, link) + UI table/flow view.
+- [x] `R5.2` Add `integrations` catalog table (service name, URL, env var names only — never secret values).
 
-## R6 — Optional Local AI / Semantic RAG (`P2`–`P3` — Deferred, Separate Approval Required)
-- [ ] `R6.1` Separate owner approval decision on installing Ollama (`11434`) after RAM headroom check (`AI-01`).
-- [ ] `R6.2` Add `record_embeddings` (`pgvector`) + optional Ollama client with automatic fallback to keyword search.
+## R6 — Optional Local AI / Semantic RAG (`P2`–`P3`) — **APPROVED (2026-12-21)**
+- [x] `R6.1` Separate owner approval decision on installing Ollama (`11434`) after RAM headroom check (`AI-01`).
+- [x] `R6.2` Add `record_embeddings` (`pgvector`) + optional Ollama client with automatic fallback to keyword search.
 
-## R7 — Full Docker Compose & VPS Readiness (`P3`)
-- [ ] `R7.1` Wire `backend/Dockerfile` and `frontend/Dockerfile` into `docker-compose.yml` (`DEP-04`).
-- [ ] `R7.2` Document VPS reverse proxy, TLS, CORS env config, and backup schedule.
+## R7 — Full Docker Compose & VPS Readiness (`P3`) — **APPROVED (2026-12-21)**
+- [x] `R7.1` Wire `backend/Dockerfile` and `frontend/Dockerfile` into `docker-compose.yml` (`DEP-04`).
+- [x] `R7.2` Document VPS reverse proxy, TLS, CORS env config, and backup schedule.
