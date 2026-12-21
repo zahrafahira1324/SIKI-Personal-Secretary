@@ -440,7 +440,7 @@ export default function PetGameView({
 
           {/* Mascot */}
           <div ref={petWrapRef} className="relative z-10">
-            <SikiMascot size={175} prefs={prefs} onClick={() => play("pet")} />
+            <SikiMascot size={175} prefs={prefs} sleeping={sleeping} onClick={() => play("pet")} />
           </div>
         </div>
 

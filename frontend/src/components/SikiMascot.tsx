@@ -20,10 +20,12 @@ export const DEFAULT_MASCOT_PREFS: MascotPrefs = {
 export default function SikiMascot({
   size = 120,
   prefs = DEFAULT_MASCOT_PREFS,
+  sleeping = false,
   onClick,
 }: {
   size?: number;
   prefs?: MascotPrefs;
+  sleeping?: boolean;
   onClick?: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -126,17 +128,30 @@ export default function SikiMascot({
           <ellipse cx="116" cy="100" rx="7" ry="4" fill="#fb7185" fillOpacity="0.55" />
 
           {/* Eyes */}
-          <g ref={leftEyeRef}>
-            <ellipse cx="73" cy="88" rx="6.5" ry="8" fill="#0f172a" />
-            <circle cx="71" cy="85" r="2.2" fill="white" />
-          </g>
-          <g ref={rightEyeRef}>
-            <ellipse cx="107" cy="88" rx="6.5" ry="8" fill="#0f172a" />
-            <circle cx="105" cy="85" r="2.2" fill="white" />
-          </g>
+          {sleeping ? (
+            <g>
+              <path d="M66 88 Q73 95 80 88" stroke="#0f172a" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+              <path d="M100 88 Q107 95 114 88" stroke="#0f172a" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+            </g>
+          ) : (
+            <>
+              <g ref={leftEyeRef}>
+                <ellipse cx="73" cy="88" rx="6.5" ry="8" fill="#0f172a" />
+                <circle cx="71" cy="85" r="2.2" fill="white" />
+              </g>
+              <g ref={rightEyeRef}>
+                <ellipse cx="107" cy="88" rx="6.5" ry="8" fill="#0f172a" />
+                <circle cx="105" cy="85" r="2.2" fill="white" />
+              </g>
+            </>
+          )}
 
-          {/* Smile */}
-          <path d="M82 100 Q90 109 98 100" stroke="#0f172a" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+          {/* Mouth */}
+          {sleeping ? (
+            <circle cx="90" cy="102" r="3" fill="#0f172a" />
+          ) : (
+            <path d="M82 100 Q90 109 98 100" stroke="#0f172a" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+          )}
 
           {/* Headwear (on top of orb) */}
           {prefs.headwear === "ribbon" && (

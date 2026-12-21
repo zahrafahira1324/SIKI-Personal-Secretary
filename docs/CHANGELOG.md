@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.7.3] - 2026-12-21
+### Fixed
+- Added `sleeping` prop to `SikiMascot.tsx` so the mascot closes its eyes (`︶ ︶`) with a tiny sleepy mouth while napping in `PetGameView.tsx`.
+
 ## [9.7.2] - 2026-12-21
 ### Added
 - Cute Web Audio API sound effects (`frontend/src/lib/petSounds.ts`) for `PetGameView.tsx`: eating, petting, bouncing ball, dancing, sleeping, reminder chime, and level-up fanfare, with a `🔊 Sound / 🔇 Mute` toggle.
