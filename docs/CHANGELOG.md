@@ -2,6 +2,50 @@
 
 All notable changes to this project will be documented in this file.
 
+## [R5.0.0] - 2026-12-21
+### Added
+- Alembic revision `0003_r5_registry_tables` adding `automations` and `integrations` tables (tested upgrade/downgrade/upgrade on isolated `siki_alembic_test`, applied to `siki_db`).
+- Added `GET/POST/DELETE /api/v1/automations` and `GET/POST/DELETE /api/v1/integrations` in `backend/app/main.py` with owner scoping & `audit_logs`.
+- Created `frontend/src/components/RegistryView.tsx` and wired `Registry` menu into `page.tsx`.
+
+## [R4.0.0] - 2026-12-21
+### Added
+- Alembic revision `0002_r4_user_data_tables` adding `user_reminders`, `user_packing_items`, and `user_preferences` (tested upgrade/downgrade/upgrade on isolated `siki_alembic_test`, applied to `siki_db`).
+- Added R4 Backend APIs: `PUT/DELETE /api/v1/linkedin/drafts/{id}`, `GET/POST/PUT/DELETE /api/v1/reminders`, `GET/POST/PUT/DELETE /api/v1/packing`, `GET/PUT /api/v1/preferences`, `GET/POST /api/v1/decisions`, `GET /api/v1/audit-logs`, `GET/POST /api/v1/issues`.
+- Extracted `GovernanceView.tsx` (`Decisions`, `Audit Logs`, `Issue Meta`) and `LinkedInView.tsx` (Edit, Delete, status `draft`/`reviewed`/`archived`), synced `mascot_prefs` to PostgreSQL, added `.md` download for Standup Report, and added live project/record search in `Ctrl+K` Command Palette.
+
+## [R3.0.0] - 2026-12-21
+### Added
+- Installed `alembic==1.20.1` and initialized `backend/alembic.ini`, `backend/alembic/env.py` (reads repo-root `.env` + supports `SIKI_ALEMBIC_URL` override for isolated tests), and `backend/alembic/versions/0001_baseline_9_tables.py`.
+- Verified `upgrade head` and `downgrade base` cleanly on isolated `siki_alembic_test` DB.
+- Stamped live `siki_db` at `0001_baseline_9_tables (head)` without altering any live data.
+- Added `docs/audit/R3_EXECUTION_REPORT.md` and synced `PROJECT_STATUS.md`, `DATABASE_DESIGN.md`, and `A6_DETAILED_TASK_LIST.md`.
+
+## [R2.0.0] - 2026-12-21
+### Security / Added
+- Implemented signed HS256 JWT authentication (`backend/app/auth.py`, `pyjwt==2.15.1`), `get_current_user`, and `get_actor` (JWT Bearer or scoped `X-MCP-Token`).
+- Generated `SIKI_JWT_SECRET` & `SIKI_MCP_TOKEN` in local gitignored `.env` and documented keys in `.env.example`.
+- Added `itineraries.owner_id`, took pre-backfill backup (`backups/siki_20261221_105447.dump`), verified and backfilled `webform-quotation` to primary owner `Fakhirah` (`docs/audit/R2_DATA_OWNERSHIP_BACKFILL.md`).
+- Replaced spoofable `X-User-Id` header with verified JWT/MCP ownership scoping across all endpoints and `backend/app/rag.py`.
+- Restricted destructive endpoints (`DELETE /projects`, `DELETE /records`, `PUT /projects/*/links`, `PUT/DELETE /itinerary`) to owner JWT only (`PRD:DEC-002`).
+- Wired `audit_logs` writes on mutations, added explicit `PUT` field allowlists, sanitized `/health` error detail, and moved CORS origins to `.env`.
+- Added `frontend/src/lib/api.ts` (`Authorization: Bearer` + `401` logout handling) and updated `page.tsx`, `ItineraryView.tsx`, and `mcp_server/server.py`.
+- Added 8 security & cross-user isolation tests in `backend/tests/test_api.py` (8/8 passed).
+
+## [R1.0.0] - 2026-12-21
+### Changed / Added
+- Verified Python dependency compatibility (`pip check`, `pytest` 9/9 passed, MCP import OK) before finalizing pins.
+- Updated `backend/requirements.txt` (`fastapi==0.168.3`, `starlette==1.10.0`, `pydantic==2.14.4`), created `backend/requirements-dev.txt` (`pytest==9.2.0`, `httpx==0.29.0`), and capped `mcp_server/requirements.txt` (`mcp>=2.0.0,<3.0.0`).
+- Reconciled `DEC-001`–`DEC-007` in `docs/DECISION_LOG.md` without renaming existing IDs; marked superseded/revised decisions explicitly.
+- Synced `README.md`, `docs/PROJECT_STATUS.md` (`R0 APPROVED`, `R1 READY FOR OWNER REVIEW`), `docs/DATABASE_DESIGN.md` (9 live tables), and `docs/audit/A6_DETAILED_TASK_LIST.md`.
+- Saved full report in `docs/audit/R1_EXECUTION_REPORT.md`.
+
+## [R0.1.0] - 2026-12-21
+### Added
+- Created `scripts/backup_db.ps1` (timestamped, non-overwriting `pg_dump -Fc` to gitignored `backups/`) and `scripts/restore_db.ps1` (strictly isolated restore verification to `siki_restore_test`).
+- Completed dual backup test and isolated restore verification across all 9 tables (`docs/audit/R0_RESTORE_VERIFICATION.md`).
+- Updated `docs/DEPLOYMENT.md` with verified R0 backup/restore commands.
+
 ## [9.7.3] - 2026-12-21
 ### Fixed
 - Added `sleeping` prop to `SikiMascot.tsx` so the mascot closes its eyes (`︶ ︶`) with a tiny sleepy mouth while napping in `PetGameView.tsx`.

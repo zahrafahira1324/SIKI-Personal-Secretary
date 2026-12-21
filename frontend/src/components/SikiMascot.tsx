@@ -46,6 +46,7 @@ export default function SikiMascot({
       gsap.to(plus2Ref.current, { y: 5, scale: 1.15, duration: 2.2, repeat: -1, yoyo: true, ease: "sine.inOut" });
 
       const blink = () => {
+        if (!leftEyeRef.current || !rightEyeRef.current) return;
         gsap.to([leftEyeRef.current, rightEyeRef.current], {
           scaleY: 0.1,
           transformOrigin: "center",

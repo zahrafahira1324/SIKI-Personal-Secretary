@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE TABLE IF NOT EXISTS itineraries (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id UUID REFERENCES users(id) ON DELETE CASCADE,
     trip_name VARCHAR(200) NOT NULL,
     day_number INT NOT NULL DEFAULT 1,
     time_slot VARCHAR(20) DEFAULT '',

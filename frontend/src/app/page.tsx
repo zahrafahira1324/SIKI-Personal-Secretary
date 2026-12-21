@@ -4,14 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import AuthGate, { AuthUser } from "@/components/AuthGate";
 import CommandPalette from "@/components/CommandPalette";
+import GovernanceView from "@/components/GovernanceView";
 import ItineraryView from "@/components/ItineraryView";
+import LinkedInView from "@/components/LinkedInView";
 import MarkdownView from "@/components/MarkdownView";
 import MdVisualizer from "@/components/MdVisualizer";
 import PetGameView from "@/components/PetGameView";
+import RegistryView from "@/components/RegistryView";
 import SikiMascot, { DEFAULT_MASCOT_PREFS, MascotPrefs } from "@/components/SikiMascot";
+import { apiFetch, getAuthHeaders } from "@/lib/api";
 
 const API_BASE = "";
-const NAV_ITEMS = ["Dashboard", "Workspace", "Board", "Visualizer", "Itinerary", "Pet & Game", "Projects", "Knowledge", "Issues", "LinkedIn"];
+const NAV_ITEMS = ["Dashboard", "Workspace", "Board", "Visualizer", "Itinerary", "Pet & Game", "Projects", "Registry", "Knowledge", "Issues", "LinkedIn", "Governance"];
 
 type ContextLink = { label: string; url: string };
 type Project = {
@@ -155,14 +159,19 @@ export default function HomePage() {
       setHealth("offline");
     }
     try {
-      const p = await fetch(`${API_BASE}/api/v1/projects`).then((r) => r.json());
+      const pRes = await apiFetch(`${API_BASE}/api/v1/projects`);
+      if (pRes.status === 401) {
+        setUser(null);
+        return;
+      }
+      const p = await pRes.json();
       setProjects(p.items || []);
       if (p.items?.length && !recProjectId) setRecProjectId(p.items[0].id);
-      const rec = await fetch(`${API_BASE}/api/v1/records`).then((r) => r.json());
+      const rec = await apiFetch(`${API_BASE}/api/v1/records`).then((r) => r.json());
       setRecords(rec.items || []);
-      const sum = await fetch(`${API_BASE}/api/v1/knowledge/daily-summary`).then((r) => r.json());
+      const sum = await apiFetch(`${API_BASE}/api/v1/knowledge/daily-summary`).then((r) => r.json());
       setSummaries(sum.items || []);
-      const dr = await fetch(`${API_BASE}/api/v1/linkedin/drafts`).then((r) => r.json());
+      const dr = await apiFetch(`${API_BASE}/api/v1/linkedin/drafts`).then((r) => r.json());
       setDrafts(dr.items || []);
     } catch {
       // Backend offline
@@ -207,8 +216,23 @@ export default function HomePage() {
     setMascotPrefs((prev) => {
       const next = { ...prev, ...patch };
       localStorage.setItem("siki_mascot_prefs", JSON.stringify(next));
+      apiFetch(`${API_BASE}/api/v1/preferences`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mascot_prefs: next }),
+      }).catch(() => {});
       return next;
     });
+  };
+
+  const downloadMarkdown = (filename: string, content: string) => {
+    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleLogout = () => {
@@ -218,7 +242,7 @@ export default function HomePage() {
   };
 
   if (!authChecked) return null;
-  if (!user) return <AuthGate onSuccess={(u) => setUser(u)} />;
+  if (!user) return <AuthGate onSuccess={(u) => { setUser(u); setTimeout(loadAll, 50); }} />;
 
   const toggleTheme = () => {
     setDarkMode((prev) => {
@@ -233,10 +257,7 @@ export default function HomePage() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  const authHeaders = (extra: Record<string, string> = {}) => ({
-    ...extra,
-    ...(user?.id ? { "X-User-Id": user.id } : {}),
-  });
+  const authHeaders = (extra: Record<string, string> = {}) => getAuthHeaders(extra);
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1080,15 +1101,23 @@ export default function HomePage() {
               <div className="p-4 rounded-2xl bg-white/85 dark:bg-[#151722] border border-pink-200/70 dark:border-sky-900/60 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-pink-500 dark:text-sky-400">Standup Report Siap Paste</span>
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(standupText);
-                      notify("ok", "Standup Report disalin ke clipboard!");
-                    }}
-                    className="text-xs px-3 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 text-white"
-                  >
-                    📋 Copy
-                  </button>
+                  <div className="flex gap-1.5">
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(standupText);
+                        notify("ok", "Standup Report disalin ke clipboard!");
+                      }}
+                      className="text-xs px-3 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-sky-500 text-white"
+                    >
+                      📋 Copy
+                    </button>
+                    <button
+                      onClick={() => downloadMarkdown("standup-report.md", standupText)}
+                      className="text-xs px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-700"
+                    >
+                      ⬇ .md
+                    </button>
+                  </div>
                 </div>
                 <pre className="text-xs whitespace-pre-wrap text-slate-700 dark:text-slate-300">{standupText}</pre>
               </div>
@@ -1105,36 +1134,16 @@ export default function HomePage() {
           </div>
         )}
 
+        {activeNav === "Registry" && (
+          <RegistryView projects={projects.map((p) => ({ id: p.id, name: p.name }))} notify={notify} />
+        )}
+
+        {activeNav === "Governance" && (
+          <GovernanceView projects={projects.map((p) => ({ id: p.id, name: p.name }))} notify={notify} />
+        )}
+
         {activeNav === "LinkedIn" && (
-          <div className="space-y-4">
-            <form onSubmit={handleGenerateDraft} className="flex gap-2">
-              <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} placeholder="Draft topic/title..." className={`flex-1 ${inputClass}`} />
-              <button type="submit" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-sky-500 text-white text-sm font-medium">
-                Generate Draft
-              </button>
-            </form>
-            <div className="space-y-2">
-              {drafts.map((d) => (
-                <div key={d.id} className="p-4 rounded-2xl bg-white/80 dark:bg-[#151722] border border-slate-200/80 dark:border-slate-800">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="font-semibold text-pink-500 dark:text-sky-400">
-                      {d.title} <span className="text-xs text-slate-400">({d.status})</span>
-                    </div>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(d.draft_md);
-                        notify("ok", "Draft disalin ke clipboard!");
-                      }}
-                      className="text-xs px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-pink-400"
-                    >
-                      📋 Copy
-                    </button>
-                  </div>
-                  <pre className="text-xs whitespace-pre-wrap mt-2 text-slate-700 dark:text-slate-300">{d.draft_md}</pre>
-                </div>
-              ))}
-            </div>
-          </div>
+          <LinkedInView drafts={drafts} projectId={recProjectId} onReload={loadAll} notify={notify} />
         )}
       </main>
 
@@ -1152,6 +1161,18 @@ export default function HomePage() {
           { id: "toggle-theme", label: darkMode ? "Switch to Light Mode" : "Switch to Dark Mode", hint: "Theme", run: toggleTheme },
           { id: "refresh", label: "Refresh SIKI Data", hint: "Sync", run: loadAll },
           { id: "customize", label: `Customize ${mascotPrefs.name}`, hint: "Mascot", run: () => { setActiveNav("Dashboard"); setShowCustomizer(true); } },
+          ...projects.map((p) => ({
+            id: `proj-${p.id}`,
+            label: `Project: ${p.name}`,
+            hint: p.slug,
+            run: () => { setFilterProjectId(p.id); setActiveNav("Workspace"); },
+          })),
+          ...records.slice(0, 10).map((r) => ({
+            id: `rec-${r.id}`,
+            label: `Record: ${r.title}`,
+            hint: r.category,
+            run: () => { setExpandedRecordId(r.id); setActiveNav("Workspace"); },
+          })),
         ]}
       />
     </div>

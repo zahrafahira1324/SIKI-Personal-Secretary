@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { apiFetch } from "@/lib/api";
 
 type ItineraryCategory = "transport" | "hotel" | "food" | "wisata" | "shopping" | "other";
 
@@ -67,7 +68,9 @@ export default function ItineraryView({
 
   const loadItems = async () => {
     try {
-      const res = await fetch("/api/v1/itinerary").then((r) => r.json());
+      const r = await apiFetch("/api/v1/itinerary");
+      if (!r.ok) return notify("err", "Sesi habis atau gagal memuat itinerary");
+      const res = await r.json();
       setItems(res.items || []);
     } catch {
       notify("err", "Gagal memuat itinerary");
@@ -119,7 +122,7 @@ export default function ItineraryView({
     e.preventDefault();
     const finalTrip = tripName.trim() || selectedTrip || "Liburan";
     if (!activity.trim()) return notify("err", "Isi aktivitasnya dulu ya!");
-    const res = await fetch("/api/v1/itinerary", {
+    const res = await apiFetch("/api/v1/itinerary", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -145,7 +148,7 @@ export default function ItineraryView({
 
   const toggleDone = async (item: ItineraryItem) => {
     const next = item.status === "done" ? "planned" : "done";
-    await fetch(`/api/v1/itinerary/${item.id}`, {
+    await apiFetch(`/api/v1/itinerary/${item.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: next }),
@@ -167,7 +170,7 @@ export default function ItineraryView({
   };
 
   const handleSaveEdit = async (id: string) => {
-    const res = await fetch(`/api/v1/itinerary/${id}`, {
+    const res = await apiFetch(`/api/v1/itinerary/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -183,7 +186,7 @@ export default function ItineraryView({
   };
 
   const handleDelete = async (id: string) => {
-    await fetch(`/api/v1/itinerary/${id}`, { method: "DELETE" });
+    await apiFetch(`/api/v1/itinerary/${id}`, { method: "DELETE" });
     notify("ok", "Jadwal dihapus");
     loadItems();
   };

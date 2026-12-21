@@ -1,10 +1,29 @@
 import os
+import pathlib
 from typing import Optional
 
 import httpx
 from mcp.server.mcpserver import MCPServer
 
 SIKI_API_BASE = os.getenv("SIKI_API_BASE", "http://127.0.0.1:8000")
+
+
+def _load_mcp_token() -> str:
+    tok = os.getenv("SIKI_MCP_TOKEN", "").strip()
+    if tok:
+        return tok
+    env_path = pathlib.Path(__file__).resolve().parent.parent / ".env"
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("SIKI_MCP_TOKEN="):
+                return line.split("=", 1)[1].strip()
+    return ""
+
+
+def _headers() -> dict:
+    tok = _load_mcp_token()
+    return {"X-MCP-Token": tok} if tok else {}
+
 
 mcp = MCPServer("siki-secretary")
 
@@ -22,7 +41,7 @@ def siki_health() -> dict:
 def siki_list_projects() -> dict:
     """List all projects registered in SIKI."""
     with httpx.Client(timeout=5.0) as client:
-        resp = client.get(f"{SIKI_API_BASE}/api/v1/projects")
+        resp = client.get(f"{SIKI_API_BASE}/api/v1/projects", headers=_headers())
         resp.raise_for_status()
         return resp.json()
 
@@ -42,7 +61,7 @@ def siki_create_project(
         "classification": classification,
     }
     with httpx.Client(timeout=10.0) as client:
-        resp = client.post(f"{SIKI_API_BASE}/api/v1/projects", json=payload)
+        resp = client.post(f"{SIKI_API_BASE}/api/v1/projects", json=payload, headers=_headers())
         resp.raise_for_status()
         return resp.json()
 
@@ -59,7 +78,7 @@ def siki_list_records(
     if category:
         params["category"] = category
     with httpx.Client(timeout=10.0) as client:
-        resp = client.get(f"{SIKI_API_BASE}/api/v1/records", params=params)
+        resp = client.get(f"{SIKI_API_BASE}/api/v1/records", params=params, headers=_headers())
         resp.raise_for_status()
         return resp.json()
 
@@ -96,7 +115,7 @@ def siki_create_record(
         "source_ref": source_ref,
     }
     with httpx.Client(timeout=10.0) as client:
-        resp = client.post(f"{SIKI_API_BASE}/api/v1/records", json=payload)
+        resp = client.post(f"{SIKI_API_BASE}/api/v1/records", json=payload, headers=_headers())
         if resp.status_code >= 400:
             return {"error": f"HTTP {resp.status_code}: {resp.text}"}
         return resp.json()
@@ -109,6 +128,7 @@ def siki_generate_daily_summary(project_id: str, summary_date: str) -> dict:
         resp = client.post(
             f"{SIKI_API_BASE}/api/v1/knowledge/daily-summary",
             json={"project_id": project_id, "summary_date": summary_date},
+            headers=_headers(),
         )
         resp.raise_for_status()
         return resp.json()
@@ -119,7 +139,7 @@ def siki_list_daily_summaries(project_id: Optional[str] = None) -> dict:
     """List daily summaries in SIKI."""
     params = {"project_id": project_id} if project_id else {}
     with httpx.Client(timeout=10.0) as client:
-        resp = client.get(f"{SIKI_API_BASE}/api/v1/knowledge/daily-summary", params=params)
+        resp = client.get(f"{SIKI_API_BASE}/api/v1/knowledge/daily-summary", params=params, headers=_headers())
         resp.raise_for_status()
         return resp.json()
 
@@ -131,6 +151,7 @@ def siki_generate_linkedin_draft(project_id: str, title: str) -> dict:
         resp = client.post(
             f"{SIKI_API_BASE}/api/v1/linkedin/drafts",
             json={"project_id": project_id, "title": title},
+            headers=_headers(),
         )
         resp.raise_for_status()
         return resp.json()
@@ -141,7 +162,7 @@ def siki_list_linkedin_drafts(project_id: Optional[str] = None) -> dict:
     """List LinkedIn drafts in SIKI."""
     params = {"project_id": project_id} if project_id else {}
     with httpx.Client(timeout=10.0) as client:
-        resp = client.get(f"{SIKI_API_BASE}/api/v1/linkedin/drafts", params=params)
+        resp = client.get(f"{SIKI_API_BASE}/api/v1/linkedin/drafts", params=params, headers=_headers())
         resp.raise_for_status()
         return resp.json()
 
@@ -157,7 +178,7 @@ def siki_search(
     if project_id:
         params["project_id"] = project_id
     with httpx.Client(timeout=10.0) as client:
-        resp = client.get(f"{SIKI_API_BASE}/api/v1/search", params=params)
+        resp = client.get(f"{SIKI_API_BASE}/api/v1/search", params=params, headers=_headers())
         resp.raise_for_status()
         return resp.json()
 

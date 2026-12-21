@@ -20,6 +20,46 @@ services:
       timeout: 5s
       retries: 10
 
+  siki-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: siki-backend
+    profiles: ["full"]
+    restart: unless-stopped
+    depends_on:
+      siki-postgres:
+        condition: service_healthy
+    environment:
+      SIKI_DB_HOST: siki-postgres
+      SIKI_DB_PORT: 5432
+      SIKI_DB_NAME: ${SIKI_DB_NAME:-siki_db}
+      SIKI_DB_USER: ${SIKI_DB_USER:-siki_user}
+      SIKI_DB_PASSWORD: ${SIKI_DB_PASSWORD:?SIKI_DB_PASSWORD must be set in .env}
+      SIKI_JWT_SECRET: ${SIKI_JWT_SECRET:?SIKI_JWT_SECRET must be set in .env}
+      SIKI_MCP_TOKEN: ${SIKI_MCP_TOKEN:?SIKI_MCP_TOKEN must be set in .env}
+      SIKI_CORS_ORIGINS: ${SIKI_CORS_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001}
+    ports:
+      - "8000:8000"
+    networks:
+      - siki_network
+
+  siki-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: siki-frontend
+    profiles: ["full"]
+    restart: unless-stopped
+    depends_on:
+      - siki-backend
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "3001:3000"
+    networks:
+      - siki_network
+
 volumes:
   siki_pgdata:
     name: siki_pgdata

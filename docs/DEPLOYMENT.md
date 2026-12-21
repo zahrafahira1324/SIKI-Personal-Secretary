@@ -25,8 +25,11 @@
 - `frontend/Dockerfile` — Next.js production image (port `3001`)
 
 ## 3. Database Backup & Restore (`siki-postgres`)
+Use the Phase R0 scripts (backups are timestamped and stored in gitignored `backups/`):
 ```powershell
-# Backup (saved to gitignored backups/ folder)
-mkdir -Force backups
-docker exec siki-postgres pg_dump -U siki_user siki_db > backups/siki_backup.sql
+# Create a new timestamped backup (never overwrites existing dumps)
+powershell -ExecutionPolicy Bypass -File scripts\backup_db.ps1
+
+# Verify restore safely into an isolated temporary DB (never overwrites siki_db)
+powershell -ExecutionPolicy Bypass -File scripts\restore_db.ps1 -DumpFile backups\siki_YYYYMMDD_HHMMSS.dump
 ```

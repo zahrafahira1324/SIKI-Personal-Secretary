@@ -1,30 +1,31 @@
-# SIKI — Database Design (Phase 0.5)
+# SIKI — Database Design (Synced with Live Schema — Phase R1)
 
-> **Status:** `PROPOSED` — Pending Owner Approval  
-> **Primary Inputs:** `SIKI_PRD.md`, `docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`, `DEC-003`
+> **Status:** Synced with live `PostgreSQL 17.12` (`siki-postgres`, port `5435`) on 2026-12-21  
+> **Primary Inputs:** `db/init/001_schema.sql`, `docs/audit/A2_DATABASE_INTEGRITY_AUDIT.md`, `DEC-003`
 
 ---
 
-## 1. Database Topology (0.5.1)
-- **Engine:** PostgreSQL 17 with `pgvector` (`pgvector/pgvector:pg17`)
-- **Isolation (`DEC-003`):** Dedicated Docker container (`siki-postgres`), dedicated database (`siki_db`), dedicated persistent volume (`siki_pgdata`), mapped to host port `5435` (avoiding `5432` and `5434`).
+## 1. Database Topology
+- **Engine:** `PostgreSQL 17.12` (`pgvector/pgvector:pg17`)
+- **Extensions:** `vector 1.0.0`, `pgcrypto 1.3`
+- **Isolation (`DEC-003`):** Dedicated Docker container (`siki-postgres`), database (`siki_db`), persistent volume (`siki_pgdata`), network (`siki_network`), host port `5435`.
 
-## 2. Entity-Relationship Design (0.5.2)
-1. **`projects`** — `id (UUID PK)`, `slug (UNIQUE)`, `name`, `description`, `status`, `classification`, `created_at`, `updated_at`
-2. **`records`** — `id (UUID PK)`, `project_id (FK -> projects)`, `category` (`requirement`, `correction`, `analysis`, `proposal`, `decision`, `implementation`, `test`, `issue`, `pending`, `summary`), `title`, `content_md`, `status`, `classification` (`public`, `internal`, `confidential`, `secret`, `personal`), `actor_type` (`owner`, `trusted_agent`, `system`), `source_type`, `source_ref`, `occurred_at`, `recorded_at`, `updated_at`
-3. **`decisions`** — `id (UUID PK)`, `project_id (FK)`, `record_id (FK)`, `decision_code (UNIQUE)`, `title`, `rationale`, `approval_status` (`pending`, `approved`, `revise`, `blocked`), `approved_at`
-4. **`issues`** — `id (UUID PK)`, `project_id (FK)`, `record_id (FK)`, `severity`, `status`, `root_cause`, `resolution`, `created_at`, `resolved_at`
-5. **`daily_summaries`** — `id (UUID PK)`, `project_id (FK)`, `summary_date`, `content_md`, `created_at`
-6. **`linkedin_drafts`** — `id (UUID PK)`, `project_id (FK)`, `source_record_ids (JSONB)`, `title`, `draft_md`, `status` (`draft`, `reviewed`, `archived`), `created_at`, `updated_at`
-7. **`audit_logs`** — `id (UUID PK)`, `actor_type`, `action`, `target_table`, `target_id`, `details_json (JSONB)`, `created_at`
+## 2. Live Schema Tables (9 Tables)
+1. **`users`** — `id (UUID PK)`, `username (UNIQUE)`, `email (UNIQUE)`, `password_hash`, `created_at`
+2. **`projects`** — `id (UUID PK)`, `slug (UNIQUE)`, `name`, `description`, `status`, `classification`, `owner_id (UUID FK -> users, nullable pending R2 backfill)`, `context_links (JSONB DEFAULT '[]')`, `created_at`, `updated_at`
+3. **`records`** — `id (UUID PK)`, `project_id (FK -> projects CASCADE)`, `category` (`requirement`, `correction`, `analysis`, `proposal`, `decision`, `implementation`, `test`, `issue`, `pending`, `summary`), `title`, `content_md`, `status`, `classification` (`public`, `internal`, `confidential`, `secret`, `personal`), `actor_type` (`owner`, `trusted_agent`, `system`), `source_type`, `source_ref`, `occurred_at`, `recorded_at`, `updated_at`
+4. **`decisions`** — `id (UUID PK)`, `project_id (FK CASCADE)`, `record_id (FK SET NULL)`, `decision_code (UNIQUE)`, `title`, `rationale`, `approval_status` (`pending`, `approved`, `revise`, `blocked`), `approved_at` *(unused by API yet; planned R4)*
+5. **`issues`** — `id (UUID PK)`, `project_id (FK CASCADE)`, `record_id (FK SET NULL)`, `severity`, `status`, `root_cause`, `resolution`, `created_at`, `resolved_at` *(unused by API yet; planned R4)*
+6. **`daily_summaries`** — `id (UUID PK)`, `project_id (FK CASCADE)`, `summary_date`, `content_md`, `created_at`, `UNIQUE(project_id, summary_date)`
+7. **`linkedin_drafts`** — `id (UUID PK)`, `project_id (FK CASCADE)`, `source_record_ids (JSONB)`, `title`, `draft_md`, `status` (`draft`, `reviewed`, `archived`), `created_at`, `updated_at`
+8. **`audit_logs`** — `id (UUID PK)`, `actor_type`, `action`, `target_table`, `target_id`, `details_json (JSONB)`, `created_at` *(unused by API yet; planned R2/R4)*
+9. **`itineraries`** — `id (UUID PK)`, `trip_name`, `day_number`, `time_slot`, `activity`, `location`, `category` (`DEFAULT 'wisata'`), `notes`, `budget (NUMERIC 12,2)`, `status` (`planned`/`done`), `created_at` *(`owner_id` planned in R2)*
 
-## 3. Constraints & Indexes (0.5.3)
-- `projects(slug)` unique index; `decisions(decision_code)` unique index.
-- Composite index on `records(project_id, category, occurred_at DESC)` for fast timeline/context retrieval.
-- Index on `records(classification)` to enforce privacy/LLM filtering.
-- Future-ready: `pgvector` extension enabled for Phase 6/7 RAG embeddings.
+## 3. Indexes
+- `idx_records_project_cat_occurred` ON `records (project_id, category, occurred_at DESC)`
+- `idx_records_classification` ON `records (classification)`
+- `idx_audit_logs_created_at` ON `audit_logs (created_at DESC)`
 
-## 4. Data Lifecycle & Privacy (0.5.4)
-- **Timestamps:** `occurred_at` tracks when work happened; `recorded_at` tracks persistence time.
-- **Privacy:** `secret` and `confidential` records are never exported to external LLMs or LinkedIn drafts.
-- **Backup:** Scheduled `pg_dump` to local `backups/` directory (excluded from Git via `.gitignore`).
+## 4. Backup & Migration Strategy
+- **Backup & Restore:** Verified via `scripts/backup_db.ps1` and `scripts/restore_db.ps1` (`R0`, `docs/audit/R0_RESTORE_VERIFICATION.md`).
+- **Migrations:** **Alembic `1.20.1`** initialized in `backend/alembic/` with baseline revision `0001_baseline_9_tables` stamped on live `siki_db` (`R3`, `docs/audit/R3_EXECUTION_REPORT.md`).
