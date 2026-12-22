@@ -147,13 +147,12 @@ export default function AuthGate({ onSuccess }: { onSuccess: (user: AuthUser) =>
 
           {mode === "register" && (
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-rose-200 mb-1">Email</label>
+              <label className="block text-xs font-medium text-slate-600 dark:text-rose-200 mb-1">Email (opsional)</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                required
-                placeholder="you@example.com"
+                placeholder="Opsional — kosongkan jika tidak perlu"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#1a1014] text-sm focus:outline-none focus:ring-2 focus:ring-roseBrand-500"
               />
             </div>
@@ -180,6 +179,33 @@ export default function AuthGate({ onSuccess }: { onSuccess: (user: AuthUser) =>
           >
             {loading ? "Please wait..." : mode === "login" ? "Sign In to SIKI" : "Create Account"}
           </button>
+
+          {mode === "login" && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (!username.trim() || password.length < 6) {
+                  setError("Isi Username & Password baru (min 6 karakter) lalu klik Lupa Password");
+                  return;
+                }
+                setError("");
+                const r = await fetch(`${API_BASE}/api/v1/auth/forgot-password`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ username: username.trim(), new_password: password }),
+                });
+                if (r.ok) {
+                  setError("Password berhasil di-reset! Klik Sign In to SIKI.");
+                } else {
+                  const d = await r.json().catch(() => ({}));
+                  setError(d.detail || "Gagal reset password");
+                }
+              }}
+              className="w-full text-center text-xs text-pink-600 dark:text-pink-300 hover:underline pt-1"
+            >
+              Lupa Password? (Reset langsung dengan password baru di atas)
+            </button>
+          )}
         </form>
       </div>
     </div>

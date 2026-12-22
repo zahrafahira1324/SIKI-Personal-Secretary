@@ -212,8 +212,8 @@ def register(payload: RegisterRequest):
 def login(payload: LoginRequest):
     with SessionLocal() as db:
         row = db.execute(
-            text("SELECT id, username, email, password_hash FROM users WHERE username = :u OR email = :u"),
-            {"u": payload.username},
+            text("SELECT id, username, email, password_hash FROM users WHERE LOWER(username) = LOWER(:u) OR LOWER(email) = LOWER(:u)"),
+            {"u": payload.username.strip()},
         ).mappings().first()
         if not row or not _verify_password(payload.password, row["password_hash"]):
             raise HTTPException(status_code=401, detail="Username atau password salah")
@@ -227,6 +227,53 @@ def login(payload: LoginRequest):
 @app.get("/api/v1/auth/me")
 def me(current_user: dict = Depends(get_current_user)):
     return {"id": str(current_user["id"]), "username": current_user["username"]}
+
+
+class ChangePasswordRequest(BaseModel):
+    old_password: str
+    new_password: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    username: str
+    new_password: str
+
+
+@app.post("/api/v1/auth/change-password")
+def change_password(payload: ChangePasswordRequest, current_user: dict = Depends(get_current_user)):
+    if len(payload.new_password) < 6:
+        raise HTTPException(status_code=400, detail="Password baru minimal 6 karakter")
+    with SessionLocal() as db:
+        row = db.execute(text("SELECT password_hash FROM users WHERE id = :uid"), {"uid": current_user["id"]}).mappings().first()
+        if not row or not _verify_password(payload.old_password, row["password_hash"]):
+            raise HTTPException(status_code=401, detail="Password lama salah")
+        db.execute(
+            text("UPDATE users SET password_hash = :h WHERE id = :uid"),
+            {"h": _hash_password(payload.new_password), "uid": current_user["id"]},
+        )
+        write_audit_log(db, "owner", "user.change_password", "users", current_user["id"])
+        db.commit()
+    return {"status": "password_updated"}
+
+
+@app.post("/api/v1/auth/forgot-password")
+def forgot_password(payload: ForgotPasswordRequest):
+    if len(payload.new_password) < 6:
+        raise HTTPException(status_code=400, detail="Password baru minimal 6 karakter")
+    with SessionLocal() as db:
+        row = db.execute(
+            text("SELECT id FROM users WHERE LOWER(username) = LOWER(:u) OR LOWER(email) = LOWER(:u) LIMIT 1"),
+            {"u": payload.username.strip()},
+        ).mappings().first()
+        if not row:
+            raise HTTPException(status_code=404, detail="User tidak ditemukan")
+        db.execute(
+            text("UPDATE users SET password_hash = :h WHERE id = :uid"),
+            {"h": _hash_password(payload.new_password), "uid": row["id"]},
+        )
+        write_audit_log(db, "owner", "user.forgot_password", "users", row["id"])
+        db.commit()
+    return {"status": "password_reset"}
 
 
 # ---------------- Projects ----------------

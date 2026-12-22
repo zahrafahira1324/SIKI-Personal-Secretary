@@ -155,7 +155,7 @@ def test_e1_daily_secretary():
 
 def test_e6a_approval_foundation():
     with SessionLocal() as db:
-        row = db.execute(text("SELECT id, username FROM users LIMIT 1")).mappings().first()
+        row = db.execute(text("SELECT id, username FROM users ORDER BY created_at ASC LIMIT 1")).mappings().first()
     assert row is not None
     token = create_access_token(str(row["id"]), row["username"])
     headers = {"Authorization": f"Bearer {token}"}
